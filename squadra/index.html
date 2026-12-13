@@ -47,7 +47,7 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}td.n{text-
 tr.grp td{background:var(--soft)}.ln{padding:3px 0}.pgs{font-size:13px;color:var(--mut);margin-top:3px}
 .lk{background:none;border:0;padding:4px 0;min-height:36px;text-align:left;font:600 15px Barlow;color:var(--ink);text-decoration:underline;text-decoration-color:var(--org);text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer}
 .ic{display:inline-block;width:18px;height:11px;margin-left:7px;vertical-align:middle;background:#e98a3c linear-gradient(90deg,transparent 8px,#fff 8px,#fff 10px,transparent 10px);border:1px solid #2f5f9e;border-radius:2px}
-.maps{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0;padding:11px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:600;text-decoration:none;color:inherit}
+.maps{display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);text-decoration:none;color:inherit}.maps .pin{flex:none}.maps .mtx{flex:1;display:flex;flex-direction:column;min-width:0;line-height:1.3}.maps .go{flex:none;font-weight:700;font-size:14px;color:#1a73e8}.mapsPin{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);text-decoration:none}
 .pres{margin:10px 0;padding:12px;border-radius:12px;background:var(--soft)}
 .pres button.no.on{background:var(--bad);border-color:var(--bad);color:#fff}
 .quote{margin:10px 0;padding:10px 14px;border-left:4px solid var(--yel);font-style:italic}.quote b{font-style:normal;display:block;font-size:13px;color:var(--mut);margin-top:2px}
@@ -160,6 +160,12 @@ auth.onAuthStateChanged(async u=>{
 const $=s=>document.querySelector(s);
 const S={scheda:null,abb:null,abbAll:[],names:{},owner:false,fsel:'',cfg:{},meso:[],micro:[],sed:[],es:[],temi:[],rosa:[],pres:[],partite:[],cal:[],frasi:[],focus:''};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const MAPU=v=>/^https?:\/\//i.test(v)?v:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v);
+const PIN='<svg class="pin" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="#e5483b" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.7" fill="#fff"/></svg>';
+const mapsBtn=v=>{if(!v)return '';const u=/^https?:\/\//i.test(v),i=v.indexOf(','),n=u?'Posizione della palestra':(i>0?v.slice(0,i):v),r=u?'':(i>0?v.slice(i+1).trim():'');return `<a class="maps" href="${esc(MAPU(v))}" target="_blank" rel="noopener">${PIN}<span class="mtx"><b>${esc(n)}</b>${r?`<span class="sm mut">${esc(r)}</span>`:''}</span><span class="go">Maps ›</span></a>`};
+const mapsPin=v=>v?`<a class="mapsPin" href="${esc(MAPU(v))}" target="_blank" rel="noopener" aria-label="Apri la palestra in Google Maps">${PIN}</a>`:'';
+const palOf=s=>s.palestra||((S.cal.find(c=>c.data===s.data)||{}).luogo)||'';
 const GR={'1':{n:'Recupero',lo:.5,hi:.6,f:1},'2':{n:'Bassa',lo:.6,hi:.65,f:2},'3':{n:'Medio-bassa',lo:.65,hi:.7,f:3},'4':{n:'Moderata',lo:.7,hi:.75,f:4},'5':{n:'Alta',lo:.75,hi:.85,f:5},'6':{n:'Massimale',lo:.85,hi:.92,f:6},'S':{n:'Scarico',lo:.6,hi:.7,f:2}};
 const GK=['1','2','3','4','5','6','S'];
 const gName=g=>GR[g]?(g==='S'?'Scarico':'Grado '+g+' · '+GR[g].n):'Grado da definire';
@@ -281,7 +287,7 @@ function vSettimana(){
     ${s.note?`<p style="margin:4px 0">${esc(s.note)}</p>`:''}
     ${s.tipo!=='riposo'?quote(fq):''}
     ${presBox(s)}
-    ${['casa','fuori','partita'].includes(s.tipo)&&s.palestra?`<a class="maps" href="${esc((v=>/^https?:\/\//i.test(v)?v:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v))(s.palestra))}" target="_blank" rel="noopener">📍 Palestra · apri in Google Maps</a>`:''}
+    ${['casa','fuori','partita'].includes(s.tipo)?mapsBtn(palOf(s)):''}
      ${['casa','fuori','partita'].includes(s.tipo)?((s.convocati||[]).length&&today>=s.data?`<div class="card" style="margin-top:8px;padding:10px 12px"><b>Convocati (${s.convocati.length})</b>${myPid()&&!S.owner?(s.convocati.includes(myPid())?' <span class="tag me">SEI CONVOCATO</span>':' <span class="sm mut">· questa volta non sei tra i convocati</span>'):''}<p class="sm" style="margin:4px 0 0">${esc(s.convocati.map(pName).filter(Boolean).join(', '))}</p></div>`:(s.data>=today?'<p class="sm mut" style="margin:6px 0">I convocati compaiono qui il giorno della partita.</p>':'')):''}
     ${g?`<p class="sm" style="margin:6px 0"><b>Gruppo A:</b> ${esc((s.gruppi.A||[]).map(pName).filter(Boolean).join(', ')||'—')} · <b>Gruppo B:</b> ${esc((s.gruppi.B||[]).map(pName).filter(Boolean).join(', ')||'—')}</p>`:''}
     ${rr.length&&s.tipo==='all'?`<div style="overflow-x:auto">${myView(s)?'':'<div class="twrap">'+`<table class="stack"><thead><tr><th>Min</th><th>Turno</th><th>Atletico · ${esc(P())}</th><th>Tecnico · ${esc(A())}</th></tr></thead><tbody>${turnRows(s)}</tbody></table>`+'</div>'}${tlRows(s)}</div>`:(s.tipo==='all'?'<p class="mut sm">Programma della seduta in preparazione.</p>':'')}
@@ -313,7 +319,7 @@ function vPartite(){
   const fut=[...S.cal].filter(c=>c.data>=today).sort((a,b)=>(a.data+(a.ora||'')).localeCompare(b.data+(b.ora||'')));
   const pc=a=>{const v=pcI(a);return v==null?'–':v+'%'};
   const tile=(v,l,sub)=>`<div class="tile"><b class="num">${v}</b><span>${l}</span>${sub?`<span class="sm">${sub}</span>`:''}</div>`;
-  const next=fut.length?`<div class="card" style="margin-bottom:16px"><h2>Prossime partite</h2>${fut.slice(0,6).map(c=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="min-width:5.5em"><b>${esc(fmt(c.data))}</b><div class="sm mut">${esc(c.ora||'')}</div></div><div class="sp"><b>${c.inCasa?'Titans – '+esc(c.avv):esc(c.avv)+' – Titans'}</b><div class="sm mut">${c.inCasa?'In casa':'Fuori casa'}${c.luogo?' · '+esc(c.luogo):''}</div></div></div>`).join('')}</div>`:'';
+  const next=fut.length?`<div class="card" style="margin-bottom:16px"><h2>Prossime partite</h2>${fut.slice(0,6).map(c=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="min-width:5.5em"><b>${esc(fmt(c.data))}</b><div class="sm mut">${esc(c.ora||'')}</div></div><div class="sp"><b>${c.inCasa?'Titans – '+esc(c.avv):esc(c.avv)+' – Titans'}</b><div class="sm mut">${c.inCasa?'In casa':'Fuori casa'}${c.luogo?' · '+esc(c.luogo):''}</div></div>${mapsPin(c.luogo)}</div>`).join('')}</div>`:'';
   if(!ps.length)return next+'<p class="mut">I numeri delle partite compariranno qui dopo la prima partita scoutata.</p>';
   return `<section>${next}${ps.map((p,ix)=>{const T=p.tec||{},f=k=>T[k];const L=sugg(T);const won=p.res&&p.res[0]>p.res[1];
     return `<details class="card" style="margin-bottom:14px"${ix===0?' open':''}><summary class="row" style="cursor:pointer"><h2 class="sp">vs ${esc(p.avv||'')}</h2><span class="chip" style="background:${won?'var(--ok)':'var(--bad)'};color:#fff">${p.res?esc(p.res[0]+'-'+p.res[1]):''}</span><span class="mut">${esc(fmt(p.data))}</span></summary>
