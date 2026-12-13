@@ -280,6 +280,7 @@ function vSettimana(){
     ${s.note?`<p style="margin:4px 0">${esc(s.note)}</p>`:''}
     ${s.tipo!=='riposo'?quote(fq):''}
     ${presBox(s)}
+    ${['casa','fuori','partita'].includes(s.tipo)?((s.convocati||[]).length&&today>=s.data?`<div class="card" style="margin-top:8px;padding:10px 12px"><b>Convocati (${s.convocati.length})</b>${myPid()&&!S.owner?(s.convocati.includes(myPid())?' <span class="tag me">SEI CONVOCATO</span>':' <span class="sm mut">· questa volta non sei tra i convocati</span>'):''}<p class="sm" style="margin:4px 0 0">${esc(s.convocati.map(pName).filter(Boolean).join(', '))}</p></div>`:(s.data>=today?'<p class="sm mut" style="margin:6px 0">I convocati compaiono qui il giorno della partita.</p>':'')):''}
     ${g?`<p class="sm" style="margin:6px 0"><b>Gruppo A:</b> ${esc((s.gruppi.A||[]).map(pName).filter(Boolean).join(', ')||'—')} · <b>Gruppo B:</b> ${esc((s.gruppi.B||[]).map(pName).filter(Boolean).join(', ')||'—')}</p>`:''}
     ${rr.length&&s.tipo==='all'?`<div style="overflow-x:auto">${myView(s)?'':'<div class="twrap">'+`<table class="stack"><thead><tr><th>Min</th><th>Turno</th><th>Atletico · ${esc(P())}</th><th>Tecnico · ${esc(A())}</th></tr></thead><tbody>${turnRows(s)}</tbody></table>`+'</div>'}${tlRows(s)}</div>`:(s.tipo==='all'?'<p class="mut sm">Programma della seduta in preparazione.</p>':'')}
     </div></article>`};

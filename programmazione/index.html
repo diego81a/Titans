@@ -113,6 +113,9 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .panel input[type=date]{width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
 details.how{margin:6px 0 4px}details.how summary{cursor:pointer;color:var(--mut);font-size:14px}
 @media (max-width:700px){.panel{padding:14px}#ov{padding-left:6px!important;padding-right:6px!important}.rw{padding:8px}.rw .cell textarea{min-height:70px}.lh{font-size:19px}}
+#choose .cx{display:flex;gap:8px;justify-content:center;margin-top:10px}#choose .cx button{display:inline-block;width:auto;margin:0;padding:8px 16px;font:600 15px Barlow,sans-serif;background:rgba(255,255,255,.12);color:#fff;border-radius:999px}
+.convs{display:flex;flex-wrap:wrap;gap:6px}.convs .chip.on{background:#f0832a;color:#1b0d00;border-color:#f0832a}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px}.fgrid label{display:grid;gap:2px;margin:0}.fgrid label span{font-size:13px;color:var(--mut);font-weight:700}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="manifest" href="manifest.json">
@@ -181,8 +184,8 @@ auth.onAuthStateChanged(async u=>{
   gate.remove();
   if(!started){started=true;resolveReady();
     const b=document.createElement('button');b.id='fbOut';b.textContent='Esci';b.title=u.email||'';b.onclick=async()=>{await auth.signOut();location.reload()};document.body.appendChild(b);
-    if(!location.hash)chooser();{const h=document.getElementById('navHome');if(h)h.onclick=chooser}
-    publisher();rosaSync();anaSync();if((u.email||'').toLowerCase()===OWNER){checkImport();staffBtn();bakBtn()}}
+    document.getElementById('fbOut')?.remove();if(!location.hash)chooser();{const h=document.getElementById('navHome');if(h)h.onclick=chooser}
+    publisher();rosaSync();anaSync();if((u.email||'').toLowerCase()===OWNER){checkImport();bakBtn()}}
 });
 
 // ===== Pubblicazione verso l'app squadra (gira solo per il proprietario) =====
@@ -210,7 +213,7 @@ async function driveBackup(){bakMsg('Accedi a Google per autorizzare il salvatag
  catch(e){let t='';try{t=await e.text()}catch(x){t=String(e&&e.message||e)}
   if(/has not been used|is disabled|SERVICE_DISABLED|accessNotConfigured/i.test(t))bakMsg('Serve un’ultima attivazione (una volta sola): apri <a href="https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=595449696218" target="_blank" rel="noopener">questa pagina</a>, premi <b>Abilita</b>, aspetta un minuto e riprova.','<button id="bakY" style="font:600 15px Barlow,system-ui,sans-serif;min-height:42px;padding:0 16px;border-radius:10px;border:0;background:#f0832a;color:#1b0d00">Riprova</button>');
   else bakMsg('Backup non riuscito: '+String(t).replace(/[<>&]/g,'').slice(0,160),'<button id="bakY" style="font:600 15px Barlow,system-ui,sans-serif;min-height:42px;padding:0 16px;border-radius:10px;border:0;background:#f0832a;color:#1b0d00">Riprova</button>')}}
-async function bakBtn(){const b=document.createElement('button');b.id='fbBak';b.textContent='Backup';b.style.cssText='position:fixed;right:134px;bottom:10px;z-index:40;font:13px Barlow,system-ui,sans-serif;background:rgba(15,47,92,.85);color:#fff;border:0;border-radius:999px;padding:6px 12px;cursor:pointer';b.onclick=driveBackup;document.body.appendChild(b);
+async function bakBtn(){
  try{const d=await fs0.doc('config/backup').get(),last=d.exists?(+d.data().last||0):0;if(Date.now()-last>7*864e5)setTimeout(()=>bakMsg(last?'È passata più di una settimana dall’ultimo backup su Drive.':'Non hai ancora fatto un backup su Google Drive.','<button id="bakY" style="font:600 15px Barlow,system-ui,sans-serif;min-height:42px;padding:0 16px;border-radius:10px;border:0;background:#f0832a;color:#1b0d00">Fai il backup</button>'),4000)}catch(e){}}
 function staffBtn(){const b=document.createElement('button');b.id='fbStaff';b.textContent='Staff';b.style.cssText='position:fixed;right:70px;bottom:10px;z-index:40;font:13px Barlow,system-ui,sans-serif;background:rgba(15,47,92,.85);color:#fff;border:0;border-radius:999px;padding:6px 12px;cursor:pointer';b.onclick=openStaff;document.body.appendChild(b)}
 function openStaff(){const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(5,12,24,.55);display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;overflow:auto';
@@ -220,8 +223,8 @@ function openStaff(){const ov=document.createElement('div');ov.style.cssText='po
  ov.querySelector('#stA').onclick=async()=>{const e=ov.querySelector('#stE').value.trim().toLowerCase(),n=ov.querySelector('#stN').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){ov.querySelector('#stE').focus();return}try{await fs0.doc('staff/'+e).set({nome:n,at:new Date().toISOString()});ov.querySelector('#stE').value='';ov.querySelector('#stN').value=''}catch(err){L.insertAdjacentText('beforeend',' Errore: '+(err.code||err.message))}};
  ov.querySelector('#stX').onclick=()=>{un();ov.remove()}}
 function chooser(){if(document.getElementById('choose'))return;const c=document.createElement('div');c.id='choose';
- c.innerHTML='<div class="box"><img src="icon-180.png" alt=""><h1>Titans</h1><p>Dove vuoi andare?</p><button data-h="settimana">Programmazione<span>Stagione, settimana, esercizi, rosa</span></button><button data-h="scout-live" class="sc">Scout<span>Partita, statistiche, tattica, storico</span></button></div>';
- c.querySelectorAll('button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.h;c.remove()});document.body.appendChild(c)}
+ c.innerHTML='<div class="box"><img src="icon-180.png" alt=""><h1>Titans</h1><p>Dove vuoi andare?</p><button data-h="settimana">Programmazione<span>Stagione, settimana, esercizi, rosa</span></button><button data-h="scout-live" class="sc">Scout<span>Partita, statistiche, tattica, storico</span></button><div class="cx">'+((auth.currentUser?.email||'').toLowerCase()===OWNER?'<button data-x="bak">Backup</button><button data-x="staff">Staff</button>':'')+'<button data-x="out">Esci</button></div></div>';
+ c.querySelectorAll('button[data-h]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.h;c.remove()});c.querySelectorAll('button[data-x]').forEach(b=>b.onclick=async()=>{const a=b.dataset.x;if(a==='bak')driveBackup();else if(a==='staff')openStaff();else{await auth.signOut();location.reload()}});document.body.appendChild(c)}
 // ===== Dati partita automatici: dallo Scout alla settimana della partita =====
 function anaSync(){let A=null,M=null,t=null;
  const run=async()=>{if(!A||!M)return;for(const a of A){if(!a.data||/prova/i.test(a.avv||''))continue;
@@ -272,7 +275,7 @@ async function publisher(){
    const personale=t=>{const s=String(t||'').toLowerCase();return nomi.some(n=>new RegExp('(^|[^a-zà-ù])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-zà-ù]|$)').test(s))};
    Object.entries(src.sedute||{}).forEach(([id,s])=>{
      const righe=(s.righe||[]).map(r=>{const o=pick(r,RK);if((r.gioc||[]).length)o.solo=true;['prep','tec'].forEach(sd=>{if(personale(o[sd])){if(!o[sd+'T']&&!o[sd+'Es'])o[sd+'T']=r.fase||'Esercizio';o[sd]=''}if(personale(o[sd+'T']))o[sd+'T']=r.fase||'Esercizio'});if(o.prepEs)used.add(o.prepEs);if(o.tecEs)used.add(o.tecEs);return o});
-     want.sq_sedute[id]={...pick(s,['microId','data','tipo','durata']),gruppi:s.gruppi||{A:[],B:[]},righe}});
+     want.sq_sedute[id]={...pick(s,['microId','data','tipo','durata']),convocati:Array.isArray(s.convocati)?s.convocati:[],gruppi:s.gruppi||{A:[],B:[]},righe}});
    Object.entries(src.esercizi||{}).forEach(([id,e])=>{if(used.has(id))want.sq_esercizi[id]=pick(e,['nome','fase','colonna','min','descrizione','disegno','foto'])});
    Object.entries(src.temi||{}).forEach(([id,e])=>want.sq_temi[id]=pick(e,['nome','chiave','obiettivo','comportamento']));
    const rosa=src.rosa||{};Object.entries(rosa).forEach(([id,p])=>want.sq_rosa[id]=pick(p,['nome','numero','ruolo']));
@@ -485,6 +488,8 @@ function vSettimana(){
     ${s.conduce?`<p class="mut sm" style="margin:2px 0">Conduce: ${esc(s.conduce)}</p>`:''}${s.tipo==='all'&&(s.assenti||[]).length?`<p class="sm" style="margin:2px 0"><b>Assenti (${s.assenti.length}):</b> ${esc(plNames(s.assenti).join(', '))} · presenti ${S.rosa.length-plNames(s.assenti).length} su ${S.rosa.length}</p>`:''}${s.app&&s.data>=today?`<p class="sm mut" style="margin:2px 0">App squadra: ${+s.app.no?(+s.app.no)+(+s.app.no===1?' assente segnalato':' assenti segnalati'):'nessuna assenza segnalata'}${s.app.at?' (agg. '+esc(fmtS(String(s.app.at).slice(0,10)))+')':''}</p>`:''}${s.gruppi&&((s.gruppi.A||[]).length||(s.gruppi.B||[]).length)?`<p class="sm" style="margin:2px 0"><b>Gruppo A:</b> ${esc(plNames(s.gruppi.A).join(', ')||'—')} · <b>Gruppo B:</b> ${esc(plNames(s.gruppi.B).join(', ')||'—')}</p>`:''}
     ${s.tipo==='all'?`<div class="meter${t>du?' over':''}"><i style="width:${Math.min(100,Math.round(t/du*100))}%"></i></div><p class="sm mut" style="margin:0">${t}' programmati su ${du}'</p>`:''}
     ${rr.length?`<div class="scroll"><div class="twrap"><table class="stack"><thead><tr><th>Min</th><th>Turno</th><th>Lavoro atletico · ${esc(P)}</th><th>Lavoro tecnico · ${esc(COACH())}</th></tr></thead><tbody>${turnRows(s)}</tbody></table></div>${tlRows(s)}</div>`:(s.tipo==='all'?'<p class="mut">Seduta da compilare.</p>':'')}
+    ${['casa','fuori','partita'].includes(s.tipo)&&(s.convocati||[]).length?`<p class="sm" style="margin:6px 0 0"><b>Convocati (${s.convocati.length}):</b> ${esc(plNames(s.convocati).join(', '))}</p>`:''}
+    ${['casa','fuori','partita'].includes(s.tipo)?(s.formazioni||[]).map((f,k)=>{const L=['p1','p2','p3','p4','p5','p6'].map((c,j)=>f[c]?'P'+(j+1)+' '+plNames([f[c]]).join(''):'').filter(Boolean);return L.length||f.lib||f.nota?`<p class="sm" style="margin:4px 0 0"><b>Formazione ${k+1}:</b> ${esc(L.join(' · '))}${f.lib?esc(' · L '+plNames([f.lib]).join('')):''}${f.nota?`<br><span class="mut">${esc(f.nota)}</span>`:''}</p>`:''}).join(''):''}
     ${s.note?`<p style="margin:8px 0 0">${esc(s.note)}</p>`:''}
     <div class="row" style="margin-top:10px">${canWrite?`<button data-ses="${esc(s.id)}">Modifica</button>${s.tipo==='all'?`<button data-ass="${esc(s.id)}">Assenti${(s.assenti||[]).length?' ('+s.assenti.length+')':''}</button>`:''}`:''}${s.tipo==='all'?`<button data-copy="${esc(s.id)}">Copia testo</button>`:''}</div>${by(s)}</div></article>`};
   return `<section><div class="row"><button class="ib" data-mv="${i-1}" ${i<1?'disabled':''} aria-label="Settimana precedente">◀</button><select id="selM" class="sp" aria-label="Microciclo">${ms.map(x=>`<option value="${esc(x.id)}"${x.id===m.id?' selected':''}>${esc(x.nome)} · ${esc(fmtS(x.inizio))}</option>`).join('')}</select><button class="ib" data-mv="${i+1}" ${i>=ms.length-1?'disabled':''} aria-label="Settimana successiva">▶</button></div>
@@ -746,11 +751,11 @@ function editSes(x,microId){soft=false;pn.dataset.key='';
   <div class="f2"><div>${inp({k:'data',l:'Data',t:'date'},x.data)}</div></div>
   <div class="f2"><div>${inp({k:'tipo',l:'Tipo',t:'select',o:Object.entries(TIPI)},x.tipo)}</div><div>${inp({k:'grado',l:'Grado',t:'select',o:gOpts('Come la settimana')},x.grado)}</div><div>${inp({k:'durata',l:'Minuti disponibili',t:'number'},x.durata)}</div><div>${inp({k:'conduce',l:'Conduce'},x.conduce)}</div></div>
   ${inp({k:'note',l:'Note',t:'area'},x.note)}
-  <div class="row" style="margin-top:16px"><h3 class="sp">Programma</h3><b id="tot" class="num" style="font-size:22px"></b></div>
+  <div id="matchBox"></div><div id="progBox"><div class="row" style="margin-top:16px"><h3 class="sp">Programma</h3><b id="tot" class="num" style="font-size:22px"></b></div>
   <details class="how"><summary>Come funzionano i turni</summary><p class="note">Il lavoro atletico va nella colonna di ${esc(P)}, quello tecnico nella tua. Gli esercizi con lo stesso turno si svolgono in contemporanea: un gruppo fa atletico, l'altro tecnico, poi si invertono. Un esercizio da solo nel suo turno coinvolge tutti. Il briefing va sempre per primo.</p></details>
   <div id="assBox"></div><div id="grpBox"></div>
   <div id="rows"></div>
-  <div class="row"><button id="addL">+ Dalla libreria</button></div><div id="lib"></div>
+  <div class="row"><button id="addL">+ Dalla libreria</button></div><div id="lib"></div></div>
   <div class="row" style="margin-top:18px">${delBtn(isNew?null:1)}<span class="sp"></span><button id="fNo">Annulla</button><button class="pri" id="fOk">Salva</button></div>`;
   let target=null;const openP=new Set();
   const cellEd=(r,i,sd,lab)=>{const es=esById(r[sd+'Es']);return `<div class="cell">${lab?`<b class="sm">${esc(lab)}</b>`:''}${es?`<div class="linked"><span class="chip">Libreria</span><span class="sp">${esc(es.nome)}</span><button class="ib" data-ul="${i}|${sd}" aria-label="Scollega dalla libreria">✕</button></div>`:`<input data-i="${i}" data-k="${sd}T" placeholder="Titolo" value="${esc(r[sd+'T']||'')}" aria-label="Titolo, ${esc(lab)}">`}<textarea data-i="${i}" data-k="${sd}" placeholder="${es?'Note per questa seduta':'Spiegazione'}" aria-label="Spiegazione, ${esc(lab)}">${esc(r[sd]||'')}</textarea><button class="sm" style="min-height:36px" data-pkc="${i}|${sd}">Scegli dalla libreria</button></div>`};
@@ -784,9 +789,20 @@ function editSes(x,microId){soft=false;pn.dataset.key='';
     else{const c=es.colonna==='prep'?'prep':'tec';rows.push({min:es.min||'',fase:es.fase||'Altro',chi:c,turno:freeT(c),prep:'',tec:'',[c+'Es']:es.id})}
     target=null;$('#lib').innerHTML='';drawRows();toast('Aggiunto: '+es.nome)});
   ov.classList.add('on');drawRows();$('#fNo').onclick=close;
+  let conv=[...(x.convocati||[])].filter(id=>S.rosa.some(p=>p.id===id));const forms=[0,1].map(k=>({...((x.formazioni||[])[k]||{})}));const POS=[['p1','P1'],['p2','P2'],['p3','P3'],['p4','P4'],['p5','P5'],['p6','P6'],['lib','Libero']];
+  const rosaS=()=>[...S.rosa].sort((a,b)=>(+a.numero||0)-(+b.numero||0));
+  const drawM=()=>{const mt=['casa','fuori','partita'].includes($('#f_tipo').value);$('#progBox').style.display=mt?'none':'';const mb=$('#matchBox');if(!mt){mb.innerHTML='';return}
+   const pool=rosaS().filter(p=>!conv.length||conv.includes(p.id));
+   mb.innerHTML=`<h3 style="margin-top:16px">Convocati <span class="mut sm">(${conv.length})</span></h3><p class="note" style="margin:2px 0 8px">Tocca i nomi. I ragazzi li vedono nell'app il giorno della partita.</p>
+   <div class="convs">${rosaS().map(p=>`<button type="button" class="chip${conv.includes(p.id)?' on':''}" data-cv="${esc(p.id)}">${esc(p.numero||'')} ${esc(p.nome)}</button>`).join('')}</div>
+   ${forms.map((f,k)=>`<h3 style="margin-top:16px">Formazione ${k+1} <span class="mut sm">· solo per te</span></h3><div class="fgrid">${POS.map(([c,l])=>`<label><span>${l}</span><select data-fm="${k}|${c}"><option value="">—</option>${pool.map(p=>`<option value="${esc(p.id)}"${f[c]===p.id?' selected':''}>${esc(p.numero||'')} ${esc(p.nome)}</option>`).join('')}</select></label>`).join('')}</div><textarea data-fm="${k}|nota" placeholder="Note: rotazione di partenza, cambi previsti…" style="margin-top:6px">${esc(f.nota||'')}</textarea>`).join('')}`};
+  $('#matchBox').addEventListener('click',e=>{const b=e.target.closest('[data-cv]');if(!b)return;const id=b.dataset.cv;conv=conv.includes(id)?conv.filter(z=>z!==id):[...conv,id];drawM()});
+  $('#matchBox').addEventListener('change',e=>{const t=e.target;if(!t.dataset.fm)return;const [k,c]=t.dataset.fm.split('|');forms[+k][c]=t.value});
+  $('#matchBox').addEventListener('input',e=>{const t=e.target;if(!t.dataset.fm)return;const [k,c]=t.dataset.fm.split('|');forms[+k][c]=t.value});
+  $('#f_tipo').addEventListener('change',drawM);drawM();
   if(!isNew)wireDel(()=>del('sedute',x.id));
   editSes.watch=()=>{const n=S.sed.find(z=>z.id===x.id);if(n&&n.at&&n.at!==opened&&n.by!==me)$('#chg').innerHTML='<div class="warn">Qualcun altro ha appena modificato questa seduta: salvando sovrascrivi le sue modifiche.</div>'};
-  $('#fOk').onclick=async()=>{const o={data:$('#f_data').value||x.data,tipo:$('#f_tipo').value,grado:$('#f_grado').value,durata:+$('#f_durata').value||120,conduce:$('#f_conduce').value.trim(),note:$('#f_note').value.trim(),
+  $('#fOk').onclick=async()=>{const o={data:$('#f_data').value||x.data,tipo:$('#f_tipo').value,grado:$('#f_grado').value,durata:+$('#f_durata').value||120,conduce:$('#f_conduce').value.trim(),note:$('#f_note').value.trim(),convocati:conv,formazioni:forms.map(f=>Object.fromEntries(Object.entries(f).filter(([k,v])=>v))),
       assenti:ass.filter(id=>S.rosa.some(p=>p.id===id)),
       gruppi:{A:gruppi.A.filter(id=>S.rosa.some(p=>p.id===id)&&!ass.includes(id)),B:gruppi.B.filter(id=>S.rosa.some(p=>p.id===id)&&!ass.includes(id))},
       righe:(()=>{const keep=rows.filter(r=>cellHas(r,r.chi)||r.min);const ord=turni(keep).map(t=>t.n),map=new Map(ord.map((n,k)=>[n,k+1]));return keep.map(r=>({...r,chi:r.chi==='prep'?'prep':'tec',turno:map.get(+r.turno||1)||1,fase:r.chi==='prep'&&r.fase==='Briefing'?'Altro':r.fase}))})().map(r=>{const o={min:r.min===''||r.min==null?'':+r.min,fase:r.fase||'Altro',chi:r.chi,turno:r.turno,prep:(r.prep||'').trim(),tec:(r.tec||'').trim()};
