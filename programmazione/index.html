@@ -119,7 +119,7 @@ details.how{margin:6px 0 4px}details.how summary{cursor:pointer;color:var(--mut)
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Programmazione">
@@ -172,7 +172,7 @@ const userNs={
 };
 window.claude={use:async name=>{await ready;if(name==='db')return fs;if(name==='user')return userNs;return null}};
 const gate=document.createElement('div');gate.id='gate';
-const show=(msg,err)=>{gate.innerHTML=`<div class="box"><img src="icon-180.png" alt=""><h1>Programmazione Titans</h1><p>${msg}</p>${err?`<p class="err">${err}</p>`:''}<button id="gIn">Accedi con Google</button></div>`;
+const show=(msg,err)=>{gate.innerHTML=`<div class="box"><img src="icon-180.png?v=2" alt=""><h1>Programmazione Titans</h1><p>${msg}</p>${err?`<p class="err">${err}</p>`:''}<button id="gIn">Accedi con Google</button></div>`;
   if(!gate.isConnected){if(document.body)document.body.appendChild(gate);else document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(gate))}document.getElementById('gIn').onclick=login};
 async function login(){const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
   try{await auth.signInWithPopup(p)}catch(e){if(e&&/popup|operation-not-supported/.test(e.code||''))try{await auth.signInWithRedirect(p)}catch(e2){show('Accedi per continuare.','Accesso non riuscito: '+(e2.code||e2.message))}else show('Accedi per continuare.','Accesso non riuscito: '+(e&&(e.code||e.message)))}}
@@ -223,7 +223,7 @@ function openStaff(){const ov=document.createElement('div');ov.style.cssText='po
  ov.querySelector('#stA').onclick=async()=>{const e=ov.querySelector('#stE').value.trim().toLowerCase(),n=ov.querySelector('#stN').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){ov.querySelector('#stE').focus();return}try{await fs0.doc('staff/'+e).set({nome:n,at:new Date().toISOString()});ov.querySelector('#stE').value='';ov.querySelector('#stN').value=''}catch(err){L.insertAdjacentText('beforeend',' Errore: '+(err.code||err.message))}};
  ov.querySelector('#stX').onclick=()=>{un();ov.remove()}}
 function chooser(){if(document.getElementById('choose'))return;const c=document.createElement('div');c.id='choose';
- c.innerHTML='<div class="box"><img src="icon-180.png" alt=""><h1>Titans</h1><p>Dove vuoi andare?</p><button data-h="settimana">Programmazione<span>Stagione, settimana, esercizi, rosa</span></button><button data-h="scout-live" class="sc">Scout<span>Partita, statistiche, tattica, storico</span></button><div class="cx">'+((auth.currentUser?.email||'').toLowerCase()===OWNER?'<button data-x="bak">Backup</button><button data-x="staff">Staff</button>':'')+'<button data-x="out">Esci</button></div></div>';
+ c.innerHTML='<div class="box"><img src="icon-180.png?v=2" alt=""><h1>Titans</h1><p>Dove vuoi andare?</p><button data-h="settimana">Programmazione<span>Stagione, settimana, esercizi, rosa</span></button><button data-h="scout-live" class="sc">Scout<span>Partita, statistiche, tattica, storico</span></button><div class="cx">'+((auth.currentUser?.email||'').toLowerCase()===OWNER?'<button data-x="bak">Backup</button><button data-x="staff">Staff</button>':'')+'<button data-x="out">Esci</button></div></div>';
  c.querySelectorAll('button[data-h]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.h;c.remove()});c.querySelectorAll('button[data-x]').forEach(b=>b.onclick=async()=>{const a=b.dataset.x;if(a==='bak')driveBackup();else if(a==='staff')openStaff();else{await auth.signOut();location.reload()}});document.body.appendChild(c)}
 // ===== Dati partita automatici: dallo Scout alla settimana della partita =====
 function anaSync(){let A=null,M=null,t=null;
