@@ -24,6 +24,7 @@ h1{font-size:clamp(32px,6vw,48px);text-wrap:balance}h2{font-size:28px}h3{font-si
 .tabs a{flex:none;color:#dbe5f3;text-decoration:none;font:600 17px "Barlow Condensed";padding:12px 16px;border-radius:10px 10px 0 0;letter-spacing:.02em}
 .tabs a.on{background:var(--bg);color:var(--ink)}.tsep{flex:none;align-self:center;margin:0 4px 0 14px;padding:3px 8px;border-radius:6px;background:#f0832a;color:#1b0d00;font:700 13px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase}
 #choose{position:fixed;inset:0;z-index:45;background:#0f2f5c;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font:16px/1.5 Barlow,system-ui,sans-serif;text-align:center}#choose .box{width:min(420px,100%)}#choose img{width:84px;border-radius:14px;background:#fff;padding:6px}#choose h1{font:700 34px 'Barlow Condensed',Barlow,sans-serif;margin:12px 0 2px}#choose p{color:#c9d6ea;margin:0 0 18px}#choose button{display:block;width:100%;margin:0 0 12px;padding:16px;border:0;border-radius:14px;background:#fff;color:#0f2f5c;font:700 26px 'Barlow Condensed',Barlow,sans-serif;cursor:pointer}#choose button.sc{background:#f0832a;color:#1b0d00}#choose button span{display:block;font:400 15px Barlow,sans-serif;opacity:.8}
+body.modeScout #tabs a:not([href^="#scout-"]),body:not(.modeScout) #tabs a[href^="#scout-"]{display:none}.tabs .home{flex:none;align-self:center;margin-right:8px;min-height:40px;padding:6px 14px;border-radius:99px;border:0;background:#f0832a;color:#1b0d00;font:700 17px 'Barlow Condensed',Barlow,sans-serif;cursor:pointer}
 #scoutFr{display:none;position:fixed;left:0;right:0;width:100%;border:0;background:#fff;z-index:30}body.scoutOn #scoutFr{display:block}body.scoutOn{overflow:hidden}body.scoutOn #app,body.scoutOn #fbOut,body.scoutOn #fbStaff,body.scoutOn .pubChip{display:none!important}
 main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 64px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
@@ -173,7 +174,7 @@ auth.onAuthStateChanged(async u=>{
   gate.remove();
   if(!started){started=true;resolveReady();
     const b=document.createElement('button');b.id='fbOut';b.textContent='Esci';b.title=u.email||'';b.onclick=async()=>{await auth.signOut();location.reload()};document.body.appendChild(b);
-    if(!location.hash)chooser();
+    if(!location.hash)chooser();{const h=document.getElementById('navHome');if(h)h.onclick=chooser}
     publisher();rosaSync();if((u.email||'').toLowerCase()===OWNER){checkImport();staffBtn()}}
 });
 
@@ -290,7 +291,7 @@ async function checkImport(){try{const d=await fs.doc('config/stagione').get();i
   <h1 id="tt">Programmazione allenamenti</h1>
   <p id="st">Pol. Bagnatica Titans</p>
   <nav class="tabs" id="tabs">
-    <a href="#stagione">Stagione</a><a href="#settimana">Settimana</a><a href="#esercizi">Esercizi</a><a href="#mentale">Temi mentali</a><a href="#rosa">Rosa</a><span class="tsep">Scout</span><a href="#scout-live">Partita</a><a href="#scout-stats">Statistiche</a><a href="#scout-tatt">Tattica</a><a href="#scout-gioc">Giocatori</a><a href="#scout-storico">Storico</a>
+    <button type="button" id="navHome" class="home" aria-label="Torna alla scelta iniziale">⌂ Home</button><a href="#stagione">Stagione</a><a href="#settimana">Settimana</a><a href="#esercizi">Esercizi</a><a href="#mentale">Temi mentali</a><a href="#rosa">Rosa</a><a href="#scout-live">Partita</a><a href="#scout-stats">Statistiche</a><a href="#scout-tatt">Tattica</a><a href="#scout-gioc">Giocatori</a><a href="#scout-storico">Storico</a>
   </nav>
 </header>
 <main id="app"><p class="mut">Caricamento della programmazione…</p></main>
@@ -578,14 +579,14 @@ function vRosa(){
 
 const SCV=['live','stats','tatt','gioc','storico'];
 function scoutView(){const h=location.hash.slice(1);if(!h.startsWith('scout-'))return null;const t=h.slice(6);return SCV.includes(t)?t:'live'}
-function showScout(t){document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#scout-'+t));document.body.classList.add('scoutOn');
+function showScout(t){document.body.classList.add('modeScout');$('#tt').textContent='Scout';document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#scout-'+t));document.body.classList.add('scoutOn');
   let f=$('#scoutFr');const top=()=>{const t=Math.max(0,document.querySelector('header.top').getBoundingClientRect().bottom);f.style.top=t+'px';f.style.height=Math.max(200,(window.visualViewport?.height||window.innerHeight)-t)+'px'};
   if(!f){f=document.createElement('iframe');f.id='scoutFr';f.title='Scout';f.allow='fullscreen';document.body.appendChild(f);f.src='../scout/?embed=1#'+t;const rt=()=>{if(document.body.classList.contains('scoutOn')){f=$('#scoutFr');top()}};window.addEventListener('resize',rt);window.addEventListener('orientationchange',()=>setTimeout(rt,300));window.visualViewport?.addEventListener('resize',rt)}
   else{try{if(f.contentWindow.location.hash!=='#'+t)f.contentWindow.location.hash=t}catch(e){f.src='../scout/?embed=1#'+t}}
   window.scrollTo(0,0);top()}
 window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!SCV.includes(e.data.scoutView))return;const v=e.data.scoutView;if(location.hash!=='#scout-'+v){history.replaceState(null,'','#scout-'+v);document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#scout-'+v))}});
 function render(){
-  {const sv=scoutView();if(sv){showScout(sv);return}document.body.classList.remove('scoutOn')}
+  {const sv=scoutView();if(sv){showScout(sv);return}document.body.classList.remove('scoutOn','modeScout')}
   const v=['stagione','settimana','esercizi','mentale','rosa'].includes(location.hash.slice(1))?location.hash.slice(1):'stagione';
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
   $('#tt').textContent=S.cfg.nome?'Programmazione '+S.cfg.nome.replace(/^stagione\s*/i,''):'Programmazione allenamenti';
