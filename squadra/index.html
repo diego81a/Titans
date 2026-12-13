@@ -69,6 +69,9 @@ label{display:block;font-size:14px;color:var(--mut);margin:8px 0 2px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;display:none;z-index:10;max-width:90vw}
 @media(max-width:600px){.ses{grid-template-columns:52px minmax(0,1fr)}.day .num{font-size:30px}.who{position:static;margin-top:10px}
 table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+.tl{display:none;list-style:none;padding:0;margin:8px 0 0}.tl li{display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.tl li:last-child{border-bottom:0}.tl .tm{font-weight:700;font-size:15px;padding-top:1px}.tl .tg{font-size:12px;color:var(--mut);line-height:1.3;margin-bottom:2px}.tl .tli{display:flex;align-items:baseline;gap:6px;line-height:1.35;padding:2px 0}.tl .tli .lk{text-align:left}.tag{flex:none;display:inline-block;font:700 11px/1 Barlow,sans-serif;letter-spacing:.04em;padding:3px 5px;border-radius:5px}.tag.prep{background:#2f5f9e;color:#fff}.tag.tec{background:#f0832a;color:#1b0d00}.tag.me{background:#2e8b57;color:#fff}
+@media (max-width:700px){.ses .twrap{display:none}.tl{display:block}.ses{grid-template-columns:40px minmax(0,1fr)!important;gap:10px!important}.day b.num{font-size:26px}}
+.tl.mine{display:block}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="manifest" href="manifest.json">
@@ -191,7 +194,7 @@ function itemsSvg(it,pend){const n=v=>Number(v)||0;return (it||[]).map(o=>{
 function courtSvg(items,id){return `<svg viewBox="0 0 200 110" xmlns="http://www.w3.org/2000/svg"${id?` id="${id}"`:''} role="img" aria-label="Disegno dell'esercizio sul campo"><defs><marker id="ahm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#10223a"/></marker><marker id="ahv" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs><rect width="200" height="110" fill="#2f5f9e"/><rect x="10" y="10" width="180" height="90" fill="#e98a3c" stroke="#fff" stroke-width=".8"/><path d="M70 10V100M130 10V100" stroke="#fff" stroke-width=".6"/><path d="M100 4V106" stroke="#10223a" stroke-width="1.6"/><circle cx="100" cy="4" r="1.6" fill="#10223a"/><circle cx="100" cy="106" r="1.6" fill="#10223a"/><g class="lay">${itemsSvg(items||[])}</g></svg>`}
 function normRows(rr){rr=rr||[];if(rr.every(r=>+r.turno>0&&(r.chi==='prep'||r.chi==='tec')))return rr.map(r=>({...r}));
   const out=[];let n=0,grp=null;
-  const pick=(r,sd)=>{const o={min:r.min,fase:r.fase,chi:sd,prep:'',tec:''};if(r.gioc)o.gioc=[...r.gioc];for(const k of ['','T','Es','D'])if(r[sd+k]!=null&&r[sd+k]!=='')o[sd+k]=r[sd+k];return o};
+  const pick=(r,sd)=>{const o={min:r.min,fase:r.fase,chi:sd,prep:'',tec:''};if(r.gioc)o.gioc=[...r.gioc];if(r.solo)o.solo=true;for(const k of ['','T','Es','D'])if(r[sd+k]!=null&&r[sd+k]!=='')o[sd+k]=r[sd+k];return o};
   const flush=()=>{if(!grp)return;const L=Math.max(grp.p.length,grp.t.length);for(let k=0;k<L;k++){n++;if(grp.p[k])out.push({...grp.p[k],turno:n});if(grp.t[k])out.push({...grp.t[k],turno:n})}grp=null};
   rr.forEach(r=>{if(+r.turno>0&&(r.chi==='prep'||r.chi==='tec')){flush();out.push({...r});n=Math.max(n,+r.turno);return}
     const p=cellHas(r,'prep'),t=cellHas(r,'tec');
@@ -251,6 +254,19 @@ const lane=(s,a)=>a.length?a.map(o=>`<div class="ln">${o.r.min?`<span class="mut
 const turnRows=s=>{let k=0;const hasG=s.gruppi&&((s.gruppi.A||[]).length||(s.gruppi.B||[]).length);return turni(s.righe).map(t=>{const both=t.prep.length&&t.tec.length;let g;
   if(both){g=hasG?(k%2?'B atletico · A tecnico':'A atletico · B tecnico'):(k%2?'gruppi invertiti':'a gruppi');k++}else g='tutti insieme';
   return `<tr${both?' class="grp"':''}><td class="n">${t.min?t.min+"'":''}</td><td>${t.brief?'Briefing':'Turno'}<div class="pgs">${g}</div></td><td>${lane(s,t.prep)}</td><td>${lane(s,t.tec)}</td></tr>`}).join('')};
+const myView=s=>!S.owner&&!!myPid()&&!!S.scheda;
+const tlRows=s=>{const pid=myPid(),mine=myView(s),mie=new Set(((S.scheda&&S.scheda.mie)||{})[s.id]||[]);
+  const inA=(s.gruppi?.A||[]).includes(pid),inB=(s.gruppi?.B||[]).includes(pid),hasG=s.gruppi&&((s.gruppi.A||[]).length||(s.gruppi.B||[]).length);let k=0;
+  const items=turni(s.righe).map(t=>{let P_=t.prep,T_=t.tec;if(mine){P_=P_.filter(o=>!o.r.solo||mie.has(o.i));T_=T_.filter(o=>!o.r.solo||mie.has(o.i))}
+   const both=t.prep.length&&t.tec.length;let g,show=[[P_,'prep'],[T_,'tec']];
+   if(both){const par=k%2;k++;g=hasG?(par?'B atletico · A tecnico':'A atletico · B tecnico'):(par?'gruppi invertiti':'a gruppi');
+    if(mine){const my=[...P_,...T_].filter(o=>o.r.solo&&mie.has(o.i));
+     if(my.length){show=[[my.filter(o=>o.sd==='prep'),'prep'],[my.filter(o=>o.sd==='tec'),'tec']];g='lavoro per te'}
+     else if(inA||inB){const atl=(inA&&!par)||(inB&&par);show=atl?[[P_,'prep']]:[[T_,'tec']];g=(inA?'gruppo A':'gruppo B')+(atl?' · atletico':' · tecnico')}}}
+   else g=t.brief?'briefing, tutti':'tutti insieme';
+   const lines=show.flatMap(([a,sd])=>a.map(o=>`<div class="tli"><span class="tag ${o.r.solo?'me':sd}">${o.r.solo?'TU':sd==='prep'?'ATL':'TEC'}</span><span>${o.r.min&&o.r.min!=t.min?`<span class="mut sm">${esc(o.r.min)}'</span> `:''}${cellBtn(s,o.r,o.i,o.sd)}</span></div>`)).join('');
+   return lines?`<li><span class="tm">${t.min?t.min+"'":''}</span><div><div class="tg">${esc(g)}</div>${lines}</div></li>`:''}).join('');
+  return `<ol class="tl${mine?' mine':''}">${items}</ol>`};
 function presBox(s){if(s.tipo==='riposo')return '';const o=presOf(s.id),mine=myDoc()?.risposte?.[s.id]==='no',past=s.data<today,n=S.rosa.length;
   const names=a=>a.map(pName).filter(Boolean).join(', ');
   return `<div class="pres"><div class="row"><b class="sp">Presenti ${o.si.length} su ${n}</b>${!past&&canWrite!==false?`<button class="no${mine?' on':''}" data-pr="${esc(s.id)}|no" aria-pressed="${mine}">${mine?'Assenza segnalata · annulla':'Non ci sono'}</button>`:''}</div>
@@ -265,7 +281,7 @@ function vSettimana(){
     ${s.tipo!=='riposo'?quote(fq):''}
     ${presBox(s)}
     ${g?`<p class="sm" style="margin:6px 0"><b>Gruppo A:</b> ${esc((s.gruppi.A||[]).map(pName).filter(Boolean).join(', ')||'—')} · <b>Gruppo B:</b> ${esc((s.gruppi.B||[]).map(pName).filter(Boolean).join(', ')||'—')}</p>`:''}
-    ${rr.length&&s.tipo==='all'?`<div style="overflow-x:auto"><table class="stack"><thead><tr><th>Min</th><th>Turno</th><th>Atletico · ${esc(P())}</th><th>Tecnico · ${esc(A())}</th></tr></thead><tbody>${turnRows(s)}</tbody></table></div>`:(s.tipo==='all'?'<p class="mut sm">Programma della seduta in preparazione.</p>':'')}
+    ${rr.length&&s.tipo==='all'?`<div style="overflow-x:auto">${myView(s)?'':'<div class="twrap">'+`<table class="stack"><thead><tr><th>Min</th><th>Turno</th><th>Atletico · ${esc(P())}</th><th>Tecnico · ${esc(A())}</th></tr></thead><tbody>${turnRows(s)}</tbody></table>`+'</div>'}${tlRows(s)}</div>`:(s.tipo==='all'?'<p class="mut sm">Programma della seduta in preparazione.</p>':'')}
     </div></article>`};
   return `<section><div class="row"><button data-mv="${i-1}" ${i<1?'disabled':''} aria-label="Settimana precedente">◀</button><div class="sp" style="text-align:center"><b>${esc(m.nome)}</b><div class="sm mut">${esc(fmt(m.inizio))} – ${esc(fmt(add(m.inizio,6)))}</div></div><button data-mv="${i+1}" ${i>=ms.length-1?'disabled':''} aria-label="Settimana successiva">▶</button></div>
   ${S.focus?`<div class="card focus" style="margin-top:14px"><label>Il tuo focus</label><p style="margin:4px 0 0;font-size:18px;white-space:pre-wrap">${esc(S.focus)}</p></div>`:''}

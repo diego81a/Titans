@@ -106,6 +106,8 @@ button.chip{min-height:36px;border:1px solid var(--line);cursor:pointer;font-siz
 @media(max-width:600px){.ses{grid-template-columns:52px minmax(0,1fr)}.day .num{font-size:30px}.rw .t{grid-template-columns:1fr}.rw .h{grid-template-columns:76px minmax(0,1fr) auto}
 table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.tl{display:none;list-style:none;padding:0;margin:8px 0 0}.tl li{display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.tl li:last-child{border-bottom:0}.tl .tm{font-weight:700;font-size:15px;padding-top:1px}.tl .tg{font-size:12px;color:var(--mut);line-height:1.3;margin-bottom:2px}.tl .tli{display:flex;align-items:baseline;gap:6px;line-height:1.35;padding:2px 0}.tl .tli .lk{text-align:left}.tag{flex:none;display:inline-block;font:700 11px/1 Barlow,sans-serif;letter-spacing:.04em;padding:3px 5px;border-radius:5px}.tag.prep{background:#2f5f9e;color:#fff}.tag.tec{background:#f0832a;color:#1b0d00}.tag.me{background:#2e8b57;color:#fff}
+@media (max-width:700px){.ses .twrap{display:none}.tl{display:block}.ses{grid-template-columns:40px minmax(0,1fr)!important;gap:10px!important}.day b.num{font-size:26px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="manifest" href="manifest.json">
@@ -264,7 +266,7 @@ async function publisher(){
    const nomi=[...new Set(Object.values(src.rosa||{}).flatMap(p=>String(p.nome||'').split(/\s+/)).filter(x=>x.length>=4))].map(x=>x.toLowerCase());
    const personale=t=>{const s=String(t||'').toLowerCase();return nomi.some(n=>new RegExp('(^|[^a-zà-ù])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-zà-ù]|$)').test(s))};
    Object.entries(src.sedute||{}).forEach(([id,s])=>{
-     const righe=(s.righe||[]).map(r=>{const o=pick(r,RK);['prep','tec'].forEach(sd=>{if(personale(o[sd])){if(!o[sd+'T']&&!o[sd+'Es'])o[sd+'T']=r.fase||'Esercizio';o[sd]=''}if(personale(o[sd+'T']))o[sd+'T']=r.fase||'Esercizio'});if(o.prepEs)used.add(o.prepEs);if(o.tecEs)used.add(o.tecEs);return o});
+     const righe=(s.righe||[]).map(r=>{const o=pick(r,RK);if((r.gioc||[]).length)o.solo=true;['prep','tec'].forEach(sd=>{if(personale(o[sd])){if(!o[sd+'T']&&!o[sd+'Es'])o[sd+'T']=r.fase||'Esercizio';o[sd]=''}if(personale(o[sd+'T']))o[sd+'T']=r.fase||'Esercizio'});if(o.prepEs)used.add(o.prepEs);if(o.tecEs)used.add(o.tecEs);return o});
      want.sq_sedute[id]={...pick(s,['microId','data','tipo','durata']),gruppi:s.gruppi||{A:[],B:[]},righe}});
    Object.entries(src.esercizi||{}).forEach(([id,e])=>{if(used.has(id))want.sq_esercizi[id]=pick(e,['nome','fase','colonna','min','descrizione','disegno','foto'])});
    Object.entries(src.temi||{}).forEach(([id,e])=>want.sq_temi[id]=pick(e,['nome','chiave','obiettivo','comportamento']));
@@ -288,7 +290,8 @@ async function publisher(){
    Object.entries(conf).forEach(([uid,pid])=>{const f=String(rosa[pid].focus||'').trim();if(f)want.sq_focus[uid]={testo:f};
      const num=String(rosa[pid].numero);const pl=Object.values(P).find(x=>String(x.num)===num);
      const ms=pl?M.filter(m=>(pl.m||{})[m.id]).sort((a,b)=>a.date.localeCompare(b.date)).map(m=>({date:m.date,opp:m.opp,res:m.res||[0,0],f:Object.fromEntries(Object.entries(pl.m[m.id]).map(([f,s])=>[f,cnt(s)]))})):[];
-     want.sq_schede[uid]={player:{num:pl?pl.num:num,name:pl?pl.name:rosa[pid].nome,role:pl?pl.role:''},matches:ms,upd:d2}});
+     const mie={};Object.entries(src.sedute||{}).forEach(([sid,se])=>{normRows(se.righe).forEach((r,ri)=>{if((r.gioc||[]).includes(pid))(mie[sid]=mie[sid]||[]).push(ri)})});
+     want.sq_schede[uid]={player:{num:pl?pl.num:num,name:pl?pl.name:rosa[pid].nome,role:pl?pl.role:''},matches:ms,mie,upd:d2}});
    // differenze
    const managed=['sq_info','sq_meso','sq_micro','sq_sedute','sq_esercizi','sq_temi','sq_rosa','sq_partite','sq_calendario','sq_focus','sq_schede'];
    let changedPlan=false;
@@ -462,6 +465,10 @@ const lane=(s,a)=>a.length?a.map(o=>`<div class="ln">${o.r.min?`<span class="mut
 const turnRows=s=>{let k=0;const hasG=s.gruppi&&((s.gruppi.A||[]).length||(s.gruppi.B||[]).length);return turni(s.righe).map(t=>{const both=t.prep.length&&t.tec.length;let g;
   if(both){g=hasG?(k%2?'B atletico · A tecnico':'A atletico · B tecnico'):(k%2?'gruppi invertiti':'a gruppi');k++}else g=t.brief?'tutti':'tutti insieme';
   return `<tr${both?' class="grp"':''}><td class="n">${t.min?t.min+"'":''}</td><td>${t.brief?'Briefing':'Turno'}<div class="pgs">${g}</div></td><td>${lane(s,t.prep)}</td><td>${lane(s,t.tec)}</td></tr>`}).join('')};
+const tlRows=s=>{let k=0;const hasG=s.gruppi&&((s.gruppi.A||[]).length||(s.gruppi.B||[]).length);
+  return `<ol class="tl">${turni(s.righe).map(t=>{const both=t.prep.length&&t.tec.length;let g;if(both){g=hasG?(k%2?'B atletico · A tecnico':'A atletico · B tecnico'):(k%2?'gruppi invertiti':'a gruppi');k++}else g=t.brief?'briefing, tutti':'tutti insieme';
+   const ln=(a,sd)=>a.map(o=>`<div class="tli"><span class="tag ${sd}">${sd==='prep'?'ATL':'TEC'}</span><span>${o.r.min&&o.r.min!=t.min?`<span class="mut sm">${esc(o.r.min)}'</span> `:''}${cellBtn(s,o.r,o.i,o.sd)}${plTag(o.r.gioc)}</span></div>`).join('');
+   return `<li><span class="tm">${t.min?t.min+"'":''}</span><div><div class="tg">${esc(g)}</div>${ln(t.prep,'prep')}${ln(t.tec,'tec')}</div></li>`}).join('')}</ol>`};
 const cellBtn=(s,r,i,sd)=>cellHas(r,sd)?`<button class="lk" data-det="${esc(s.id)}|${i}|${sd}">${esc(cellT(r,sd)||'Esercizio')}${hasDraw(cellDraw(r,sd))?'<span class="ic" title="Con disegno"></span>':''}</button>`:'';
 function vSettimana(){
   const ms=micros(),m=ms.find(x=>x.id===cur);
@@ -472,7 +479,7 @@ function vSettimana(){
     <div class="row"><h3 class="sp">${esc(TIPI[s.tipo]||'Seduta')}</h3>${s.tipo==='all'?gChip(gOf(s,m)):''}</div>
     ${s.conduce?`<p class="mut sm" style="margin:2px 0">Conduce: ${esc(s.conduce)}</p>`:''}${s.tipo==='all'&&(s.assenti||[]).length?`<p class="sm" style="margin:2px 0"><b>Assenti (${s.assenti.length}):</b> ${esc(plNames(s.assenti).join(', '))} · presenti ${S.rosa.length-plNames(s.assenti).length} su ${S.rosa.length}</p>`:''}${s.app&&s.data>=today?`<p class="sm mut" style="margin:2px 0">App squadra: ${+s.app.no?(+s.app.no)+(+s.app.no===1?' assente segnalato':' assenti segnalati'):'nessuna assenza segnalata'}${s.app.at?' (agg. '+esc(fmtS(String(s.app.at).slice(0,10)))+')':''}</p>`:''}${s.gruppi&&((s.gruppi.A||[]).length||(s.gruppi.B||[]).length)?`<p class="sm" style="margin:2px 0"><b>Gruppo A:</b> ${esc(plNames(s.gruppi.A).join(', ')||'—')} · <b>Gruppo B:</b> ${esc(plNames(s.gruppi.B).join(', ')||'—')}</p>`:''}
     ${s.tipo==='all'?`<div class="meter${t>du?' over':''}"><i style="width:${Math.min(100,Math.round(t/du*100))}%"></i></div><p class="sm mut" style="margin:0">${t}' programmati su ${du}'</p>`:''}
-    ${rr.length?`<div class="scroll"><table class="stack"><thead><tr><th>Min</th><th>Turno</th><th>Lavoro atletico · ${esc(P)}</th><th>Lavoro tecnico · ${esc(COACH())}</th></tr></thead><tbody>${turnRows(s)}</tbody></table></div>`:(s.tipo==='all'?'<p class="mut">Seduta da compilare.</p>':'')}
+    ${rr.length?`<div class="scroll"><div class="twrap"><table class="stack"><thead><tr><th>Min</th><th>Turno</th><th>Lavoro atletico · ${esc(P)}</th><th>Lavoro tecnico · ${esc(COACH())}</th></tr></thead><tbody>${turnRows(s)}</tbody></table></div>${tlRows(s)}</div>`:(s.tipo==='all'?'<p class="mut">Seduta da compilare.</p>':'')}
     ${s.note?`<p style="margin:8px 0 0">${esc(s.note)}</p>`:''}
     <div class="row" style="margin-top:10px">${canWrite?`<button data-ses="${esc(s.id)}">Modifica</button>${s.tipo==='all'?`<button data-ass="${esc(s.id)}">Assenti${(s.assenti||[]).length?' ('+s.assenti.length+')':''}</button>`:''}`:''}${s.tipo==='all'?`<button data-copy="${esc(s.id)}">Copia testo</button>`:''}</div>${by(s)}</div></article>`};
   return `<section><div class="row"><button class="ib" data-mv="${i-1}" ${i<1?'disabled':''} aria-label="Settimana precedente">◀</button><select id="selM" class="sp" aria-label="Microciclo">${ms.map(x=>`<option value="${esc(x.id)}"${x.id===m.id?' selected':''}>${esc(x.nome)} · ${esc(fmtS(x.inizio))}</option>`).join('')}</select><button class="ib" data-mv="${i+1}" ${i>=ms.length-1?'disabled':''} aria-label="Settimana successiva">▶</button></div>
