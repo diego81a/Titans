@@ -171,7 +171,7 @@ auth.onAuthStateChanged(async u=>{
   gate.remove();
   if(!started){started=true;resolveReady();
     const b=document.createElement('button');b.id='fbOut';b.textContent='Esci';b.title=u.email||'';b.onclick=async()=>{await auth.signOut();location.reload()};document.body.appendChild(b);
-    if((u.email||'').toLowerCase()===OWNER){checkImport();publisher();staffBtn()}}
+    publisher();if((u.email||'').toLowerCase()===OWNER){checkImport();staffBtn()}}
 });
 
 // ===== Pubblicazione verso l'app squadra (gira solo per il proprietario) =====
@@ -188,7 +188,9 @@ async function publisher(){
  const SRC=['config','meso','micro','sedute','esercizi','temi','rosa'];
  const SQ=['sq_info','sq_meso','sq_micro','sq_sedute','sq_esercizi','sq_temi','sq_rosa','sq_partite','sq_calendario','sq_presenze','sq_abbinamenti','sq_focus','sq_schede'];
  const src={},sq={},seen=new Set();let riep=null,t=null,busy=false,again=false;
- const kick=()=>{clearTimeout(t);t=setTimeout(run,2500)};
+ const kick=()=>{clearTimeout(t);t=setTimeout(run,1200)};
+ const chip=document.createElement('div');chip.style.cssText='position:fixed;left:10px;bottom:10px;z-index:40;font:13px Barlow,system-ui,sans-serif;background:rgba(15,47,92,.85);color:#fff;border-radius:999px;padding:6px 12px;pointer-events:none';chip.textContent='App squadra: collegamento…';document.body.appendChild(chip);
+ const hm=()=>new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
  const need=SRC.length+SQ.length+1;
  SRC.forEach(c=>fs.collection(c).onSnapshot(q=>{src[c]=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));seen.add(c);kick()},()=>{}));
  SQ.forEach(c=>fs.collection(c).onSnapshot(q=>{sq[c]=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));seen.add(c);kick()},()=>{seen.add(c)}));
@@ -251,8 +253,10 @@ async function publisher(){
        if(!same(ass,s.assenti||[]))upd.assenti=ass;if(!same(no,old))upd.assentiApp=no;if(!same(gr,g)&&(s.gruppi||no.length))upd.gruppi=gr;if(!same(righe,s.righe||[]))upd.righe=righe}
      if(!s.app||s.app.no!==no.length)upd.app={no:no.length,at:new Date().toISOString()};
      if(Object.keys(upd).length)ops.push(['upd','sedute/'+id,upd])});
+   chip.textContent=ops.length?'App squadra: aggiorno…':'App squadra: aggiornata ✓ '+hm();
    for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(([k,p,v])=>{if(k==='set')b.set({path:p},v);else if(k==='del')b.delete({path:p});else b.update({path:p},v)});await b.commit()}
-  }catch(e){console.warn('pubblicazione',e)}
+   if(ops.length)chip.textContent='App squadra: aggiornata ✓ '+hm();
+  }catch(e){console.warn('pubblicazione',e);chip.textContent='App squadra: non aggiornata ('+(e.code||'errore')+')'}
   busy=false;if(again){again=false;kick()}}
 }
 async function checkImport(){try{const d=await fs.doc('config/stagione').get();if(d.exists)return}catch(e){return}
