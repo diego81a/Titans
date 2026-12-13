@@ -128,7 +128,13 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 {
 const OWNER='diego.comelit@gmail.com';
 firebase.initializeApp({apiKey:"AIzaSyCye0Nm4w2vIR5LchY7KWqOBF6cBU_dysk",authDomain:"titans-44b54.firebaseapp.com",projectId:"titans-44b54",storageBucket:"titans-44b54.firebasestorage.app",messagingSenderId:"595449696218",appId:"1:595449696218:web:a7edb0c16985c90de5fae3"});
-const auth=firebase.auth(),fs=firebase.firestore();
+const auth=firebase.auth(),fs0=firebase.firestore();
+const enc=v=>Array.isArray(v)?v.map(x=>Array.isArray(x)?{_arr:enc(x)}:enc(x)):(v&&typeof v==='object'&&!(v instanceof Date))?Object.fromEntries(Object.entries(v).filter(([k,x])=>x!==undefined).map(([k,x])=>[k,enc(x)])):v;
+const dec=v=>Array.isArray(v)?v.map(dec):(v&&typeof v==='object')?(Object.keys(v).length===1&&Array.isArray(v._arr)?dec(v._arr):Object.fromEntries(Object.entries(v).map(([k,x])=>[k,dec(x)]))):v;
+const wSnap=s=>({id:s.id,exists:s.exists,metadata:s.metadata,data:()=>{const d=s.data();return d===undefined?undefined:dec(d)}});
+const wRef=r=>({id:r.id,path:r.path,set:(d,o)=>r.set(enc(d),o),update:d=>r.update(enc(d)),delete:()=>r.delete(),get:async()=>wSnap(await r.get()),onSnapshot:(n,e)=>r.onSnapshot(s=>n(wSnap(s)),e)});
+const fs={doc:p=>wRef(fs0.doc(p)),collection:c=>{const cr=fs0.collection(c);return {doc:id=>wRef(id?cr.doc(id):cr.doc()),onSnapshot:(n,e)=>cr.onSnapshot(q=>n({docs:q.docs.map(wSnap),metadata:q.metadata,size:q.size,empty:q.empty}),e)}},
+  batch:()=>{const b=fs0.batch();return {set:(r,d)=>b.set(fs0.doc(r.path),enc(d)),commit:()=>b.commit()}}};
 let ready,resolveReady;ready=new Promise(r=>resolveReady=r);
 const userNs={
   id:async()=>auth.currentUser?.uid||null,
@@ -156,7 +162,7 @@ auth.onAuthStateChanged(async u=>{
 async function checkImport(){try{const d=await fs.doc('config/stagione').get();if(d.exists)return}catch(e){return}
   const bx=document.createElement('div');bx.id='imp';bx.innerHTML='Il database è vuoto. Scegli il file <b>dati_titans.json</b> che ti ha mandato Claude: <label style="display:inline-block"><input type="file" id="impF" accept=".json,application/json" style="display:none"><span style="display:inline-block;font-weight:600;padding:10px 16px;border-radius:10px;background:#f0832a;margin-left:6px;cursor:pointer">Scegli il file</span></label>';document.body.appendChild(bx);
   document.getElementById('impF').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;bx.textContent='Importo…';
-    try{const data=JSON.parse(await f.text());let batch=fs.batch(),n=0,tot=0;
+    try{const txt=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsText(f)});const data=JSON.parse(txt);let batch=fs.batch(),n=0,tot=0;
       for(const [col,docs] of Object.entries(data))for(const [id,v] of Object.entries(docs)){batch.set(fs.doc(col+'/'+id),v);n++;tot++;if(n>=400){await batch.commit();batch=fs.batch();n=0}}
       if(n)await batch.commit();bx.textContent='Importati '+tot+' elementi.';setTimeout(()=>bx.remove(),3000)}
     catch(e){bx.textContent='Importazione non riuscita: '+(e.code||e.message)+'. Ricarica la pagina e riprova.'}}}
