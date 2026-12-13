@@ -43,7 +43,7 @@ input,select{padding:8px 10px;border:1.5px solid var(--line);background:var(--ca
 .roster{display:grid;gap:8px;margin-top:16px}
 .prow{display:grid;grid-template-columns:80px minmax(0,1fr) 170px 52px;gap:8px}
 @media(max-width:600px){.prow{grid-template-columns:64px minmax(0,1fr) 52px}.prow select{grid-column:1/3}}
-.start{display:grid;gap:14px;max-width:520px}.start label{display:grid;gap:6px;font-weight:600}
+.start{display:grid;gap:14px;max-width:520px}.nfx{display:grid;gap:6px}.nfx button{text-align:left;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #d7dde6;background:#fff;font:inherit;cursor:pointer}.nfx button.on{border-color:#e2622d;box-shadow:0 0 0 2px #e2622d33}.nfx .mute{font-size:14px}.start label{display:grid;gap:6px;font-weight:600}
 .big{min-height:60px;font-size:20px}
 .board{padding:8px max(1.5vw,8px) 20px;max-width:1400px;margin:0 auto}
 .sb{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;background:#1d2024;color:#fff;border-radius:12px;padding:4px 8px 4px 14px}
@@ -303,16 +303,18 @@ auth.onAuthStateChanged(async u=>{
   gate.remove();
   if(!started){started=true;resolveReady();
     const b=document.createElement('button');b.id='fbOut';b.textContent='Esci';b.title=u.email||'';b.onclick=async()=>{await auth.signOut();location.reload()};document.body.appendChild(b);
+    try{fs0.collection('sq_calendario').onSnapshot(q=>{window.__CAL=q.docs.map(d=>d.data()).filter(c=>c&&c.data&&c.avv).sort((a,b)=>(a.data+(a.ora||'')).localeCompare(b.data+(b.ora||'')));window.dispatchEvent(new Event('scoutcal'))},()=>{})}catch(e){}
     if((u.email||'').toLowerCase()===OWNER)checkImport()}
 });
-async function checkImport(){let empty=true;try{const d=await fs0.doc('squadra/rosa').get();if(d.exists)empty=false;const q=await fs0.collection('partite').limit(1).get();if(!q.empty)empty=false}catch(e){return}if(!empty)return;
-  const bx=document.createElement('div');bx.id='imp';bx.innerHTML='Lo scout è vuoto. Scegli il file <b>scout_titans_backup.json</b> salvato dalla vecchia app: <label style="display:inline-block"><input type="file" id="impF" accept=".json,application/json" style="display:none"><span style="display:inline-block;font-weight:600;padding:10px 16px;border-radius:10px;background:#f0832a;margin-left:6px;cursor:pointer">Scegli il file</span></label> <button id="impX" style="background:#eee">Inizia vuoto</button>';document.body.appendChild(bx);
+async function checkImport(){let empty=true;try{const d=await fs0.doc('squadra/rosa').get();if(d.exists)empty=false;const q=await fs0.collection('partite').limit(1).get();if(!q.empty)empty=false}catch(e){return}window.__scoutImport=()=>importBox(false);if(!empty)return;importBox(true)}
+function importBox(empty){document.getElementById('imp')?.remove();
+  const bx=document.createElement('div');bx.id='imp';bx.innerHTML=(empty?'Lo scout è vuoto. ':'Aggiungi le partite della vecchia app (quelle già presenti non vengono toccate). ')+'Scegli il file <b>scout_titans_backup.json</b> salvato dalla vecchia app: <label style="display:inline-block"><input type="file" id="impF" accept=".json,application/json" style="display:none"><span style="display:inline-block;font-weight:600;padding:10px 16px;border-radius:10px;background:#f0832a;margin-left:6px;cursor:pointer">Scegli il file</span></label> <button id="impX" style="background:#eee">'+(empty?'Inizia vuoto':'Annulla')+'</button>';document.body.appendChild(bx);
   document.getElementById('impX').onclick=()=>bx.remove();
   document.getElementById('impF').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;bx.textContent='Importo…';
     try{const txt=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsText(f)});const data=JSON.parse(txt);
       if(!data||!Array.isArray(data.matches))throw new Error('file non valido');let n=0;
-      if(Array.isArray(data.roster)){await fs.doc('squadra/rosa').set({players:data.roster});n++}
-      for(const m0 of data.matches){if(!m0||!m0.id)continue;const m=JSON.parse(JSON.stringify(m0));delete m.synced;if(m.imp&&m.raw)m.touches=[];await fs.doc('partite/'+m.id).set(m);n++}
+      if(Array.isArray(data.roster)){const cur=await fs0.doc('squadra/rosa').get();if(!cur.exists||!((cur.data().players||[]).length)){await fs.doc('squadra/rosa').set({players:data.roster});n++}}
+      for(const m0 of data.matches){if(!m0||!m0.id)continue;const m=JSON.parse(JSON.stringify(m0));delete m.synced;try{const ex=await fs0.doc('partite/'+m.id).get();if(ex.exists)continue}catch(e){}if(m.imp&&m.raw)m.touches=[];await fs.doc('partite/'+m.id).set(m);n++}
       bx.textContent='Importati '+n+' elementi. Ricarico…';setTimeout(()=>location.reload(),1500)}
     catch(e){bx.textContent='Importazione non riuscita: '+(e.code||e.message)+'. Ricarica la pagina e riprova.'}}}
 }
@@ -358,6 +360,7 @@ try{const o=JSON.parse(localStorage.getItem('scout-pallavolo-stato')||'null');if
 let TCK={};try{TCK=JSON.parse(localStorage.getItem('scout-tattica')||'{}')||{}}catch(e){TCK={}}
 let instOK=false,DK=null,secT=false,frT=false,REDO=[],unlF=null,selP=null,chMode='eff',chData=null,chHide={},gSel='all';
 let compact=false;try{compact=localStorage.getItem('scout-compact')==='1'}catch(e){}
+window.addEventListener('scoutcal',()=>{try{if(view==='live'&&!liveM()&&!busyTyping())render()}catch(e){}});
 let view='live';const EMB=new URLSearchParams(location.search).has('embed')&&window.parent!==window;const hv=()=>{const h=location.hash.slice(1);if(['live','stats','tatt','gioc','rosa','storico'].includes(h))view=h};if(EMB){hv();document.documentElement.classList.add('emb');window.addEventListener('hashchange',()=>{const o=view;hv();if(view!==o){ask=null;render()}})}
 let sel={p:null,f:null},autoPt=true,ask=null,toastT,DB=null,DL=null,sync='wait',rosterDirty=false;
 let filt={m:'auto',s:'all'},pick=[],pickSet=null,pickServe=null,pickSP=null,pickOpp=Array(13).fill(''),subOut=null,subIn=null,subRole=null;
@@ -430,10 +433,13 @@ function vLineup(L){
  const n=pick.length;
  return `<div class="lu"><h2>Formazione titolare · Set ${L.cur+1}</h2><p class="note">Tocca i 7 titolari (6 + libero, oppure 6 se giochi senza libero). Selezionati: <b>${n}</b>/7${L.cur>0&&n?' · è proposta la formazione del set precedente':''}</p>${grid(S.roster.slice(),'pick',p=>pick.includes(p.id),L.sets[L.cur])}${L.cur===0?`<h2 style="margin-top:14px">Giocatori avversari <span class="mute">(facoltativo, fino a 13)</span></h2>${oppInputs()}`:''}<h2 style="margin-top:14px">Batte per primo</h2><div class="srvp"><button class="${pickServe==='us'?'on':''}" data-act="pserve" data-v="us">Noi</button><button class="${pickServe==='them'?'on':''}" data-act="pserve" data-v="them">Loro</button></div><h2 style="margin-top:14px">Palleggiatore in posizione <span class="mute">(rotazione di partenza, serve per l'analisi per rotazione)</span></h2><div class="srvp">${[1,6,5,4,3,2].map(k=>`<button class="${pickSP===k?'on':''}" data-act="psp" data-v="${k}">P${k}</button>`).join('')}</div><div class="row"><button class="pri big" data-act="lineup"${n>=6&&n<=7&&pickServe?'':' disabled'}>Conferma formazione</button>${n>=6&&n<=7&&!pickServe?'<span class="note">Scegli chi batte per primo</span>':''}</div></div>`;
 }
+let pickFix=null;
+function nextFix(){const t=today(),done=new Set(S.matches.map(m=>m.date));const L=(window.__CAL||[]).filter(c=>c.data>=t&&!done.has(c.data)).slice(0,4);
+ if(!L.length)return '';return `<div class="nfx"><span class="mute">Prossime partite dal calendario: tocca per compilare</span>${L.map(c=>`<button data-act="pickfix" data-v="${esc(c.data)}" class="${pickFix&&pickFix.data===c.data?'on':''}"><b>${esc(fd(c.data))}${c.ora?' · '+esc(c.ora):''}</b> vs ${esc(c.avv)} <span class="mute">${c.inCasa?'in casa':'in trasferta'}</span></button>`).join('')}</div>`}
 function vLive(){
  if(!S.roster.length)return `<section class="band"><p class="empty">Prima inserisci la rosa.</p><div class="row"><button class="pri" data-act="tab" data-v="rosa">Vai alla rosa</button></div></section>`;
  const L=liveM();
- if(!L)return `<section class="band start"><h1>Nuova partita</h1><label>Avversario<input id="opp" type="text" placeholder="Nome squadra avversaria"></label><label>Data<input id="mdate" type="date" value="${today()}"></label><button class="pri big" data-act="start">Inizia lo scout</button><p class="note">Su un secondo tablet apri la scheda Statistiche: si aggiorna in tempo reale.</p></section>`;
+ if(!L)return `<section class="band start"><h1>Nuova partita</h1><label>Avversario<input id="opp" type="text" placeholder="Nome squadra avversaria" value="${esc(pickFix?pickFix.avv:'')}"></label><label>Data<input id="mdate" type="date" value="${esc(pickFix?pickFix.data:today())}"></label>${nextFix()}<button class="pri big" data-act="start">Inizia lo scout</button><p class="note">Su un secondo tablet apri la scheda Statistiche: si aggiorna in tempo reale.</p></section>`;
  const cs=L.sets[L.cur];
  const past=L.sets.slice(0,L.cur).map((s,i)=>`<span class="chip ${s.us>s.them?'cw':'cl'}">${i+1}° ${s.us}-${s.them}</span>`).join('');
  const sv=cs.court===null?null:serveNow(L,L.cur),rs=rallyStart(L,L.cur),forced=rs&&sv?(sv==='us'?'B':'R'):null;
@@ -717,10 +723,10 @@ function toAlert(){const L=liveM();if(!L)return null;const st=L.sets[L.cur];if(!
  if(!why.length)return null;return {key,why:why.join(' · '),cambio:M.to>=2,to:M.to,L}}
 function beep(){try{const K=window.AudioContext||window.webkitAudioContext;if(!K)return;AC=AC||new K();if(AC.state==='suspended')AC.resume();[0,.3].forEach(dl=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.value=.18;o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+dl);o.stop(AC.currentTime+dl+.18)})}catch(e){}}
 function vStorico(){
- const ms=doneM().reverse();
- if(!ms.length)return `<section class="band"><h1>Storico partite</h1><p class="empty">Nessuna partita archiviata. A fine gara premi "Fine partita" e la trovi qui.</p></section>`;
+ const ms=doneM().reverse(),impB=window.__scoutImport?'<p style="margin-top:14px"><button data-act="impold">Importa dati dalla vecchia app</button></p>':'';
+ if(!ms.length)return `<section class="band"><h1>Storico partite</h1><p class="empty">Nessuna partita archiviata. A fine gara premi "Fine partita" e la trovi qui.</p>${impB}</section>`;
  return `<section class="band"><h1>Storico partite</h1><ul class="hist">${ms.map(m=>{const sw=(m.sets||[]).filter(s=>s.us+s.them>0);let w=sw.filter(s=>s.us>s.them).length,l=sw.length-w;if(m.imp&&m.res){w=+m.res.us||0;l=+m.res.them||0}
- return `<li><div><b>vs ${esc(m.opp)}</b><span class="mute">${fd(m.date)} · ${m.imp?'importata dal foglio (totali, senza fasi e sequenze)':sw.map(s=>s.us+'-'+s.them).join(', ')}</span></div><strong class="${w>l?'win':'loss'}">${w}-${l}</strong><button data-act="see" data-id="${esc(m.id)}">Statistiche</button>${m.imp?'':`<button data-act="reopenm" data-id="${esc(m.id)}">Riapri</button>`}${ask==='del:'+m.id?`<button class="danger" data-act="del" data-id="${esc(m.id)}">Conferma</button>`:`<button class="ghost" data-act="askdel" data-id="${esc(m.id)}">Elimina</button>`}</li>`}).join('')}</ul></section>`;
+ return `<li><div><b>vs ${esc(m.opp)}</b><span class="mute">${fd(m.date)} · ${m.imp?'importata dal foglio (totali, senza fasi e sequenze)':sw.map(s=>s.us+'-'+s.them).join(', ')}</span></div><strong class="${w>l?'win':'loss'}">${w}-${l}</strong><button data-act="see" data-id="${esc(m.id)}">Statistiche</button>${m.imp?'':`<button data-act="reopenm" data-id="${esc(m.id)}">Riapri</button>`}${ask==='del:'+m.id?`<button class="danger" data-act="del" data-id="${esc(m.id)}">Conferma</button>`:`<button class="ghost" data-act="askdel" data-id="${esc(m.id)}">Elimina</button>`}</li>`}).join('')}</ul>${impB}</section>`;
 }
 function allPlayers(){const m=new Map();S.roster.forEach(p=>m.set(p.id,{id:p.id,num:p.num,name:p.name,role:p.role,inR:1}));
  S.matches.forEach(M=>(M.touches||[]).forEach(t=>{if(t.p&&t.f&&!m.has(t.p))m.set(t.p,{id:t.p,num:t.n,name:t.nm,role:''})}));return [...m.values()].sort(sortP)}
@@ -818,8 +824,10 @@ root.addEventListener('click',e=>{
  else if(a==='addp'){S.roster.push({id:uid(),num:'',name:'',role:'Schiacciatore'});rosterDirty=true}
  else if(a==='delp'){S.roster=S.roster.filter(p=>p.id!==id);rosterDirty=true}
  else if(a==='saverosa'){S.roster=S.roster.filter(p=>String(p.name).trim()||String(p.num).trim());rosterDirty=false;saveRoster();toast(DB?'Rosa salvata':'Rosa salvata su questo dispositivo')}
+ else if(a==='impold'){window.__scoutImport&&window.__scoutImport()}
+ else if(a==='pickfix'){const c=(window.__CAL||[]).find(x=>x.data===v);if(c){pickFix=c;render();const o=$('#opp'),d=$('#mdate');if(o)o.value=c.avv;if(d)d.value=c.data}}
  else if(a==='start'){const o=$('#opp').value.trim();if(!o){toast("Inserisci il nome dell'avversario");return}
-  const m={id:uid(),opp:o,date:$('#mdate').value||today(),created:Date.now(),done:false,sets:[{us:0,them:0,court:null,start:null,subs:[]}],cur:0,touches:[],rev:0};
+  const m={id:uid(),opp:o,date:$('#mdate').value||today(),created:Date.now(),done:false,sets:[{us:0,them:0,court:null,start:null,subs:[]}],cur:0,touches:[],rev:0};if(pickFix&&pickFix.data===m.date){m.venue=pickFix.inCasa?'Casa':'Trasferta';if(pickFix.gara)m.gara=pickFix.gara}pickFix=null;
   S.matches.push(m);sel={p:null,f:null};filt={m:'auto',s:'all'};saveMatch(m)}
  else if(a==='selp'){sel.p=sel.p===id?null:id}
  else if(a==='self'){sel.f=sel.f===v?null:v;if(unlF&&v!==unlF)unlF=null;if(!sel.f)unlF=null}
