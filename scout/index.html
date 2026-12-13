@@ -260,6 +260,20 @@ th{font-size:14px;color:var(--mute);font-weight:600}tr.team td{font-weight:700;b
 const OWNER='diego.comelit@gmail.com';
 firebase.initializeApp({apiKey:"AIzaSyCye0Nm4w2vIR5LchY7KWqOBF6cBU_dysk",authDomain:"titans-44b54.firebaseapp.com",projectId:"titans-44b54",storageBucket:"titans-44b54.firebasestorage.app",messagingSenderId:"595449696218",appId:"1:595449696218:web:a7edb0c16985c90de5fae3"});
 const auth=firebase.auth(),fs0=firebase.firestore();
+try{fs0.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+(function(){const KEY='titans-install-scout';let deferred=null;
+ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ const bar=(html,btn)=>{if(standalone())return;try{if(localStorage.getItem(KEY))return}catch(e){}
+  const b=document.createElement('div');b.style.cssText='position:fixed;left:10px;right:10px;bottom:10px;z-index:44;background:#fff;color:#0f1e33;border:2px solid #f0832a;border-radius:14px;padding:12px 14px;font:15px Barlow,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+  b.innerHTML='<span style="flex:1;min-width:200px">'+html+'</span>'+(btn?'<button id="insY" style="font:600 15px Barlow,system-ui,sans-serif;min-height:42px;padding:0 16px;border-radius:10px;border:0;background:#f0832a;color:#1b0d00">Installa</button>':'')+'<button id="insN" style="font:600 15px Barlow,system-ui,sans-serif;min-height:42px;padding:0 14px;border-radius:10px;border:1px solid #ccd;background:#fff;color:#0f1e33">Non ora</button>';
+  document.body.appendChild(b);document.getElementById('insN').onclick=()=>{try{localStorage.setItem(KEY,'1')}catch(e){}b.remove()};
+  const y=document.getElementById('insY');if(y)y.onclick=async()=>{b.remove();if(deferred){deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null}}};
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;bar('Installa l’app sul dispositivo: si apre a schermo intero, con la sua icona.',true)});
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ window.addEventListener('load',()=>{if(ios&&!standalone())setTimeout(()=>bar('Per installarla come app: tocca <b>Condividi</b> <span style="font-size:18px">⎋</span> e poi <b>“Aggiungi alla schermata Home”</b>. Deve essere aperta in Safari.',false),2500)});
+})();
+
 const enc=v=>Array.isArray(v)?v.map(x=>Array.isArray(x)?{_arr:enc(x)}:enc(x)):(v&&typeof v==='object'&&!(v instanceof Date))?Object.fromEntries(Object.entries(v).filter(([k,x])=>x!==undefined).map(([k,x])=>[k,enc(x)])):v;
 const dec=v=>Array.isArray(v)?v.map(dec):(v&&typeof v==='object')?(Object.keys(v).length===1&&Array.isArray(v._arr)?dec(v._arr):Object.fromEntries(Object.entries(v).map(([k,x])=>[k,dec(x)]))):v;
 const wSnap=s=>({id:s.id,exists:s.exists,metadata:s.metadata,data:()=>{const d=s.data();return d===undefined?undefined:dec(d)}});
