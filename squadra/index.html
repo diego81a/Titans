@@ -288,8 +288,9 @@ function vMese(){
   <div style="flex:1 1 280px">${mz(k).map(x=>`<div class="warn" style="border-left-color:${esc(x.colore||'#f0832a')}"><b>${esc(x.nome)}</b> <span class="sm mut">${esc(fmtS(x.inizio))} – ${esc(fmtS(x.fine))}</span>${x.obiettivo?`<br>${esc(x.obiettivo)}`:''}</div>`).join('')}
   ${wk(k).map(m=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><button class="lk sp" data-go="${esc(m.id)}">${esc(m.nome)} · ${esc(fmtS(m.inizio))}</button>${gChip(m.grado)}</div>`).join('')||'<p class="mut sm">Settimane non ancora pubblicate.</p>'}</div></div></div>`).join('')}
   <p class="note">Tocca un giorno colorato o una settimana per aprirla.</p></section>`}
+const visSab=d=>{if(!d)return false;const x=new Date(d+'T08:00');do{x.setDate(x.getDate()+1)}while(x.getDay()!==6);return Date.now()>=x.getTime()};
 function vPartite(){
-  const ps=[...S.partite].filter(p=>p.data).sort((a,b)=>b.data.localeCompare(a.data));
+  const ps=[...S.partite].filter(p=>p.data&&visSab(p.data)).sort((a,b)=>b.data.localeCompare(a.data));
   const fut=[...S.cal].filter(c=>c.data>=today).sort((a,b)=>(a.data+(a.ora||'')).localeCompare(b.data+(b.ora||'')));
   const pc=a=>{const v=pcI(a);return v==null?'–':v+'%'};
   const tile=(v,l,sub)=>`<div class="tile"><b class="num">${v}</b><span>${l}</span>${sub?`<span class="sm">${sub}</span>`:''}</div>`;
@@ -318,8 +319,8 @@ function vScheda(){if(S.owner)return vOwner();
   if(!myPid())return `<div class="warn">Dicci chi sei per vedere la tua scheda. <button class="lk" data-chi="1">Scegli il tuo nome</button></div>`;
   const ok=S.abb&&S.abb.ok&&S.abb.pid===myPid();
   if(!ok)return `<div class="card"><h2>La mia scheda</h2><p class="mut">Hai scelto <b>${esc(pName(myPid()))}</b>. Diego deve confermare che sei tu: poi qui trovi i tuoi numeri partita per partita.</p></div>`;
-  const s=S.scheda;if(!s||!(s.matches||[]).length)return `<div class="card"><h2>La mia scheda</h2><p class="mut">I tuoi numeri compariranno qui a breve, oppure dopo la prima partita in cui giochi.</p></div>`;
-  const ms=[...s.matches].sort((a,b)=>(a.date||'').localeCompare(b.date||'')),tot={};ms.forEach(m=>FN.forEach(([f])=>{if(m.f?.[f]){tot[f]=tot[f]||[0,0,0,0,0,0];tot[f]=tot[f].map((x,i)=>x+(+m.f[f][i]||0))}}));
+  const s=S.scheda;if(!s||!(s.matches||[]).filter(m=>visSab(m.date)).length)return `<div class="card"><h2>La mia scheda</h2><p class="mut">I tuoi numeri compariranno qui a breve, oppure dopo la prima partita in cui giochi.</p></div>`;
+  const ms=[...s.matches].filter(m=>visSab(m.date)).sort((a,b)=>(a.date||'').localeCompare(b.date||'')),tot={};ms.forEach(m=>FN.forEach(([f])=>{if(m.f?.[f]){tot[f]=tot[f]||[0,0,0,0,0,0];tot[f]=tot[f].map((x,i)=>x+(+m.f[f][i]||0))}}));
   const avail=FN.filter(([f])=>tot[f]&&tot[f].some(x=>x));if(!S.fsel||!tot[S.fsel])S.fsel=([...avail].sort((a,b)=>tot[b[0]].reduce((x,y)=>x+y,0)-tot[a[0]].reduce((x,y)=>x+y,0))[0]||['A'])[0];
   const tr=ms.filter(m=>m.f?.[S.fsel]).map(m=>({m,a:agg(m.f[S.fsel],S.fsel)})),mx=Math.max(50,...tr.map(t=>Math.abs(t.a.eff||0)));
   const p=s.player||{};

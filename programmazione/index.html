@@ -25,7 +25,7 @@ h1{font-size:clamp(32px,6vw,48px);text-wrap:balance}h2{font-size:28px}h3{font-si
 .tabs a.on{background:var(--bg);color:var(--ink)}.tsep{flex:none;align-self:center;margin:0 4px 0 14px;padding:3px 8px;border-radius:6px;background:#f0832a;color:#1b0d00;font:700 13px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase}
 #choose{position:fixed;inset:0;z-index:45;background:#0f2f5c;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font:16px/1.5 Barlow,system-ui,sans-serif;text-align:center}#choose .box{width:min(420px,100%)}#choose img{width:84px;border-radius:14px;background:#fff;padding:6px}#choose h1{font:700 34px 'Barlow Condensed',Barlow,sans-serif;margin:12px 0 2px}#choose p{color:#c9d6ea;margin:0 0 18px}#choose button{display:block;width:100%;margin:0 0 12px;padding:16px;border:0;border-radius:14px;background:#fff;color:#0f2f5c;font:700 26px 'Barlow Condensed',Barlow,sans-serif;cursor:pointer}#choose button.sc{background:#f0832a;color:#1b0d00}#choose button span{display:block;font:400 15px Barlow,sans-serif;opacity:.8}
 body.modeScout #tabs a:not([href^="#scout-"]),body:not(.modeScout) #tabs a[href^="#scout-"]{display:none}.tabs .home{flex:none;align-self:center;margin-right:8px;min-height:40px;padding:6px 14px;border-radius:99px;border:0;background:#f0832a;color:#1b0d00;font:700 17px 'Barlow Condensed',Barlow,sans-serif;cursor:pointer}
-#scoutFr{display:none;position:fixed;left:0;right:0;width:100%;border:0;background:#fff;z-index:30}body.scoutOn #scoutFr{display:block}body.scoutOn{overflow:hidden}body.scoutOn #app,body.scoutOn #fbOut,body.scoutOn #fbStaff,body.scoutOn .pubChip{display:none!important}
+#scoutFr{display:none;position:fixed;left:0;right:0;width:100%;border:0;background:#fff;z-index:30}body.scoutOn #scoutFr{display:block}body.scoutOn{overflow:hidden}body.scoutOn #app,body.scoutOn #fbOut,body.scoutOn #fbStaff,body.scoutOn #fbBak,body.scoutOn .pubChip{display:none!important}
 main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 64px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
 .mut{color:var(--mut)}.sm{font-size:14px}
@@ -175,11 +175,36 @@ auth.onAuthStateChanged(async u=>{
   if(!started){started=true;resolveReady();
     const b=document.createElement('button');b.id='fbOut';b.textContent='Esci';b.title=u.email||'';b.onclick=async()=>{await auth.signOut();location.reload()};document.body.appendChild(b);
     if(!location.hash)chooser();{const h=document.getElementById('navHome');if(h)h.onclick=chooser}
-    publisher();rosaSync();if((u.email||'').toLowerCase()===OWNER){checkImport();staffBtn()}}
+    publisher();rosaSync();anaSync();if((u.email||'').toLowerCase()===OWNER){checkImport();staffBtn();bakBtn()}}
 });
 
 // ===== Pubblicazione verso l'app squadra (gira solo per il proprietario) =====
 
+// ===== Backup su Google Drive (cartella "Titans 2026-2027") =====
+const BAKDIR='Titans 2026-2027';
+function bakMsg(html,btns){document.getElementById('bakBar')?.remove();const b=document.createElement('div');b.id='bakBar';b.style.cssText='position:fixed;left:10px;right:10px;bottom:52px;z-index:46;background:#fff;color:#0f1e33;border:2px solid #f0832a;border-radius:14px;padding:12px 14px;font:15px Barlow,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+ b.innerHTML='<span style="flex:1;min-width:200px">'+html+'</span>'+(btns||'')+'<button id="bakX" style="font:600 15px Barlow,system-ui,sans-serif;min-height:42px;padding:0 14px;border-radius:10px;border:1px solid #ccd;background:#fff">Chiudi</button>';document.body.appendChild(b);b.querySelector('#bakX').onclick=()=>b.remove();
+ const y=b.querySelector('#bakY');if(y)y.onclick=()=>driveBackup();return b}
+async function driveBackup(){bakMsg('Accedi a Google per autorizzare il salvataggio su Drive…');
+ const pr=new firebase.auth.GoogleAuthProvider();pr.addScope('https://www.googleapis.com/auth/drive.file');pr.setCustomParameters({login_hint:auth.currentUser.email||''});
+ let tok=null;try{const r=await auth.currentUser.reauthenticateWithPopup(pr);tok=r.credential&&r.credential.accessToken}catch(e){bakMsg('Backup annullato: accesso a Google non completato ('+(e.code||e.message)+').','<button id="bakY" style="font:600 15px Barlow,system-ui,sans-serif;min-height:42px;padding:0 16px;border-radius:10px;border:0;background:#f0832a;color:#1b0d00">Riprova</button>');return}
+ if(!tok){bakMsg('Google non ha concesso l’accesso a Drive.');return}
+ bakMsg('Preparo il backup…');const out={app:'Titans',creato:new Date().toISOString(),dati:{}};
+ for(const c of ['config','meso','micro','sedute','esercizi','temi','rosa','partite','squadra','riepilogo','sq_calendario','sq_info','staff']){try{const q=await fs0.collection(c).get();out.dati[c]={};q.docs.forEach(d=>{out.dati[c][d.id]=dec(d.data())})}catch(e){}}
+ const H={Authorization:'Bearer '+tok},api='https://www.googleapis.com/drive/v3/files';
+ try{const q=encodeURIComponent("name='"+BAKDIR+"' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+  let r=await fetch(api+'?q='+q+'&fields=files(id)',{headers:H});if(!r.ok)throw r;let fid=((await r.json()).files||[])[0]?.id;
+  if(!fid){r=await fetch(api,{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({name:BAKDIR,mimeType:'application/vnd.google-apps.folder'})});if(!r.ok)throw r;fid=(await r.json()).id}
+  const day=new Date().toISOString().slice(0,10),name='Titans_backup_'+day+'.json',bd='titans'+Date.now();
+  const body='--'+bd+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name,parents:[fid]})+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+JSON.stringify(out)+'\r\n--'+bd+'--';
+  r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{...H,'Content-Type':'multipart/related; boundary='+bd},body});if(!r.ok)throw r;
+  try{await fs0.doc('config/backup').set({last:Date.now(),file:name},{merge:true})}catch(e){}
+  bakMsg('Backup salvato su Google Drive, cartella <b>'+BAKDIR+'</b>: '+name)}
+ catch(e){let t='';try{t=await e.text()}catch(x){t=String(e&&e.message||e)}
+  if(/has not been used|is disabled|SERVICE_DISABLED|accessNotConfigured/i.test(t))bakMsg('Serve un’ultima attivazione (una volta sola): apri <a href="https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=595449696218" target="_blank" rel="noopener">questa pagina</a>, premi <b>Abilita</b>, aspetta un minuto e riprova.','<button id="bakY" style="font:600 15px Barlow,system-ui,sans-serif;min-height:42px;padding:0 16px;border-radius:10px;border:0;background:#f0832a;color:#1b0d00">Riprova</button>');
+  else bakMsg('Backup non riuscito: '+String(t).replace(/[<>&]/g,'').slice(0,160),'<button id="bakY" style="font:600 15px Barlow,system-ui,sans-serif;min-height:42px;padding:0 16px;border-radius:10px;border:0;background:#f0832a;color:#1b0d00">Riprova</button>')}}
+async function bakBtn(){const b=document.createElement('button');b.id='fbBak';b.textContent='Backup';b.style.cssText='position:fixed;right:134px;bottom:10px;z-index:40;font:13px Barlow,system-ui,sans-serif;background:rgba(15,47,92,.85);color:#fff;border:0;border-radius:999px;padding:6px 12px;cursor:pointer';b.onclick=driveBackup;document.body.appendChild(b);
+ try{const d=await fs0.doc('config/backup').get(),last=d.exists?(+d.data().last||0):0;if(Date.now()-last>7*864e5)setTimeout(()=>bakMsg(last?'È passata più di una settimana dall’ultimo backup su Drive.':'Non hai ancora fatto un backup su Google Drive.','<button id="bakY" style="font:600 15px Barlow,system-ui,sans-serif;min-height:42px;padding:0 16px;border-radius:10px;border:0;background:#f0832a;color:#1b0d00">Fai il backup</button>'),4000)}catch(e){}}
 function staffBtn(){const b=document.createElement('button');b.id='fbStaff';b.textContent='Staff';b.style.cssText='position:fixed;right:70px;bottom:10px;z-index:40;font:13px Barlow,system-ui,sans-serif;background:rgba(15,47,92,.85);color:#fff;border:0;border-radius:999px;padding:6px 12px;cursor:pointer';b.onclick=openStaff;document.body.appendChild(b)}
 function openStaff(){const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:60;background:rgba(5,12,24,.55);display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;overflow:auto';
  ov.innerHTML='<div style="background:#fff;color:#0f1e33;border-radius:16px;padding:18px;width:min(520px,100%);font:16px/1.5 Barlow,system-ui,sans-serif"><h2 style="margin:0 0 6px;font:700 24px \'Barlow Condensed\',Barlow,sans-serif">Staff</h2><p style="margin:0 0 10px;color:#5b6b80">Chi è in elenco può aprire e modificare la Programmazione e lo Scout entrando con quell’indirizzo Google.</p><div id="stL">Caricamento…</div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><input id="stE" type="email" placeholder="email Google (es. nome@gmail.com)" style="flex:1;min-width:200px;font:16px system-ui;min-height:44px;padding:6px 10px;border:1px solid #ccd;border-radius:10px"><input id="stN" placeholder="nome (es. Alessandro)" style="flex:1;min-width:140px;font:16px system-ui;min-height:44px;padding:6px 10px;border:1px solid #ccd;border-radius:10px"><button id="stA" style="font:600 15px system-ui;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:#f0832a">Aggiungi</button></div><div style="text-align:right;margin-top:14px"><button id="stX" style="font:600 15px system-ui;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #ccd;background:#fff">Chiudi</button></div></div>';
@@ -190,6 +215,17 @@ function openStaff(){const ov=document.createElement('div');ov.style.cssText='po
 function chooser(){if(document.getElementById('choose'))return;const c=document.createElement('div');c.id='choose';
  c.innerHTML='<div class="box"><img src="icon-180.png" alt=""><h1>Titans</h1><p>Dove vuoi andare?</p><button data-h="settimana">Programmazione<span>Stagione, settimana, esercizi, rosa</span></button><button data-h="scout-live" class="sc">Scout<span>Partita, statistiche, tattica, storico</span></button></div>';
  c.querySelectorAll('button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.h;c.remove()});document.body.appendChild(c)}
+// ===== Dati partita automatici: dallo Scout alla settimana della partita =====
+function anaSync(){let A=null,M=null,t=null;
+ const run=async()=>{if(!A||!M)return;for(const a of A){if(!a.data||/prova/i.test(a.avv||''))continue;
+   const m=M.find(x=>x.inizio&&x.inizio<=a.data&&a.data<=new Date(new Date(x.inizio+'T12:00').getTime()+6*864e5).toISOString().slice(0,10));if(!m)continue;
+   const p=m.partita;if(p&&!p.auto&&p.data===a.data)continue;if(p&&p.data&&p.data!==a.data&&!p.auto)continue;
+   const d={data:a.data,avv:String(a.avv||'').slice(0,60),punti:a.punti,dopoErrore:a.dopoErrore,errDopoErr:a.errDopoErr,finali:a.finali,partenza:a.partenza,parziali:a.parziali||0,maxParziale:a.maxParziale||0,tema:a.tema||'',tec:a.tec,auto:true};
+   if(p&&JSON.stringify(p)===JSON.stringify(d))continue;
+   try{await fs0.doc('micro/'+m.id).set({partita:enc(d)},{merge:true})}catch(e){}}};
+ const kick=()=>{clearTimeout(t);t=setTimeout(run,2500)};
+ try{fs.collection('riepilogo').onSnapshot(q=>{A=q.docs.filter(d=>d.id.startsWith('an_')).map(d=>d.data());kick()},()=>{});
+  fs.collection('micro').onSnapshot(q=>{M=q.docs.map(d=>({id:d.id,...d.data()}));kick()},()=>{})}catch(e){}}
 // ===== Rosa unica: la rosa della Programmazione aggiorna quella dello Scout =====
 function rosaSync(){let R=null,SR=null,t=null;const RM={P:'Palleggiatore',S:'Schiacciatore',C:'Centrale',O:'Opposto',L:'Libero'};
  const run=async()=>{if(!R||!R.length||SR===null)return;const old=SR.players||[],byN={};old.forEach(p=>{byN[String(p.num)]=p});
@@ -575,7 +611,17 @@ function vRosa(){
   <div style="max-width:320px"><label for="gR">Grado da calcolare</label><select id="gR">${GK.map(k=>`<option value="${k}"${k===g?' selected':''}>${esc(gName(k))}</option>`).join('')}</select></div>
   <div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>N°</th><th>Giocatore</th><th>Ruolo</th><th>Età</th><th>FC max</th><th>Target ${esc(gName(g))}</th><th></th></tr></thead><tbody>
   ${l.map(p=>{const e=ageOf(p),hm=e?Math.round(208-.7*e):0;return `<tr><td class="n">${esc(p.numero||'')}</td><td><b>${esc(p.nome)}</b>${p.completo?`<br><span class="mut sm">${esc(p.completo)}</span>`:''}${p.focus?`<br><span class="sm"><b>Focus:</b> ${esc(p.focus)}</span>`:''}</td><td>${esc(RUOLI[p.ruolo]||p.ruolo||'')}</td><td class="n">${e||'<span class="mut">—</span>'}</td><td class="n">${hm||''}</td><td class="n">${hm?Math.round(hm*G.lo)+'–'+Math.round(hm*G.hi)+' bpm':'<span class="mut">manca la data di nascita</span>'}</td><td>${canWrite?`<button data-pl="${esc(p.id)}">Modifica</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
-  ${l.length?'':'<p class="mut">Nessun giocatore in rosa.</p>'}</section>`}
+  ${l.length?'':'<p class="mut">Nessun giocatore in rosa.</p>'}</section>${vPres(l)}`}
+function vPres(l){const td=new Date().toISOString().slice(0,10),sd=S.sed.filter(x=>x.data&&x.data<=td);if(!sd.length||!l.length)return '';
+  const al=sd.filter(x=>(x.tipo||'all')==='all'),pa=sd.filter(x=>x.tipo&&x.tipo!=='all'),mesi=[...new Set(al.map(x=>x.data.slice(0,7)))].sort();
+  const MN=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'],mn=k=>MN[+k.slice(5,7)-1]+' '+k.slice(2,4);
+  const ab=(x,id)=>(x.assenti||[]).includes(id),pc=(n,d)=>d?Math.round(n/d*100):null,cl=v=>v==null?'':v>=85?'color:#2e8b57':v<70?'color:#d0442b':'';
+  const cell=(n,d)=>{const v=pc(n,d);return d?`<td class="n" style="${cl(v)}"><b>${v}%</b><br><span class="sm mut">${n}/${d}</span></td>`:'<td class="n mut">–</td>'};
+  return `<section style="margin-top:22px"><h2>Presenze</h2><p class="note">Sedute fino a oggi. In verde dall'85% in su, in rosso sotto il 70%. Le assenze sono quelle segnate dai ragazzi nell'app o da te nella seduta.</p>
+  <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Giocatore</th>${mesi.map(k=>`<th>${mn(k)}</th>`).join('')}<th>Allenamenti</th><th>Partite</th></tr></thead><tbody>
+  ${l.map(p=>{const mi=mesi.map(k=>{const x=al.filter(y=>y.data.startsWith(k));return cell(x.filter(y=>!ab(y,p.id)).length,x.length)}).join('');
+    return `<tr><td><b>${esc(p.nome)}</b></td>${mi}${cell(al.filter(y=>!ab(y,p.id)).length,al.length)}${cell(pa.filter(y=>!ab(y,p.id)).length,pa.length)}</tr>`}).join('')}
+  </tbody></table></div></section>`}
 
 const SCV=['live','stats','tatt','gioc','storico'];
 function scoutView(){const h=location.hash.slice(1);if(!h.startsWith('scout-'))return null;const t=h.slice(6);return SCV.includes(t)?t:'live'}

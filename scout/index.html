@@ -303,7 +303,8 @@ auth.onAuthStateChanged(async u=>{
   gate.remove();
   if(!started){started=true;resolveReady();
     const b=document.createElement('button');b.id='fbOut';b.textContent='Esci';b.title=u.email||'';b.onclick=async()=>{await auth.signOut();location.reload()};document.body.appendChild(b);
-    try{fs0.collection('sq_calendario').onSnapshot(q=>{window.__CAL=q.docs.map(d=>d.data()).filter(c=>c&&c.data&&c.avv).sort((a,b)=>(a.data+(a.ora||'')).localeCompare(b.data+(b.ora||'')));window.dispatchEvent(new Event('scoutcal'))},()=>{})}catch(e){}
+    try{fs0.collection('sq_calendario').onSnapshot(q=>{window.__CAL=q.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c&&c.data&&c.avv).sort((a,b)=>(a.data+(a.ora||'')).localeCompare(b.data+(b.ora||'')));window.dispatchEvent(new Event('scoutcal'))},()=>{})}catch(e){}
+    window.__calRes=(date,res,sets)=>{const c=(window.__CAL||[]).find(x=>x.data===date);if(!c||!res||!(res[0]+res[1]))return;if(c.ris&&c.ris[0]===res[0]&&c.ris[1]===res[1]&&JSON.stringify(c.parz||[])===JSON.stringify(sets||[]))return;fs0.doc('sq_calendario/'+c.id).set({ris:res,parz:sets||[]},{merge:true}).catch(()=>{})};
     if((u.email||'').toLowerCase()===OWNER)checkImport()}
 });
 async function checkImport(){let empty=true;try{const d=await fs0.doc('squadra/rosa').get();if(d.exists)empty=false;const q=await fs0.collection('partite').limit(1).get();if(!q.empty)empty=false}catch(e){return}window.__scoutImport=()=>importBox(false);if(!empty)return;importBox(true)}
@@ -784,7 +785,7 @@ function render(){
  const tabs=[['live','Partita'],['stats','Statistiche'],['tatt','Tattica'],['gioc','Giocatori'],['rosa','Rosa'],['storico','Storico']];
  const v={live:vLive,stats:vStats,tatt:vTatt,gioc:vGioc,rosa:vRosa,storico:vStorico}[view]();
  document.body.classList.toggle('compact',compact);
- root.innerHTML=`<header class="top"><div class="brand"><span class="ball"></span>Scout</div><nav>${tabs.map(([k,l])=>`<button data-act="tab" data-v="${k}" class="${view===k?'on':''}">${l}</button>`).join('')}</nav><button class="cmp" data-act="compact">${compact?'Vista normale':'Vista compatta'}</button>${instOK?'<button class="cmp inst" data-act="install">Installa come app</button>':''}<span id="sync" class="sync ${sync}">${syncTxt()}</span></header>${(()=>{const A=toAlert();if(!A)return '';if(A.key!==lastBeep&&Date.now()-gestT<1500){lastBeep=A.key;beep()}return `<div class="toal" role="alert"><b>${A.cambio?'Cambio?':'Time-out?'}</b><span>${esc(A.why)}${A.cambio?' · time-out finiti':' · time-out usati '+A.to+'/2'}</span>${A.cambio?'':`<button data-act="tocall" data-v="${esc(A.key)}">Time-out chiamato</button>`}<button data-act="todis" data-v="${esc(A.key)}">Ignora</button></div>`})()}<main>${v}</main>`;
+ root.innerHTML=`<header class="top"><div class="brand"><span class="ball"></span>Scout</div><nav>${tabs.map(([k,l])=>`<button data-act="tab" data-v="${k}" class="${view===k?'on':''}">${l}</button>`).join('')}</nav><button class="cmp" data-act="compact">${compact?'Vista normale':'Vista compatta'}</button>${instOK?'<button class="cmp inst" data-act="install">Installa come app</button>':''}${['live','stats','tatt'].includes(view)?`<span id="sync" class="sync ${sync}">${syncTxt()}</span>`:''}</header>${(()=>{const A=toAlert();if(!A)return '';if(A.key!==lastBeep&&Date.now()-gestT<1500){lastBeep=A.key;beep()}return `<div class="toal" role="alert"><b>${A.cambio?'Cambio?':'Time-out?'}</b><span>${esc(A.why)}${A.cambio?' · time-out finiti':' · time-out usati '+A.to+'/2'}</span>${A.cambio?'':`<button data-act="tocall" data-v="${esc(A.key)}">Time-out chiamato</button>`}<button data-act="todis" data-v="${esc(A.key)}">Ignora</button></div>`})()}<main>${v}</main>`;
  drawChart();
 }
 function tableData(){
@@ -909,13 +910,22 @@ root.addEventListener('change',e=>{const t=e.target,k=t.dataset.in;if(!k)return;
  else if(k==='fm'){filt.m=t.value;render()}
  else if(k==='fs'){filt.s=t.value;render()}});
 function busyTyping(){const a=document.activeElement;return a&&root.contains(a)&&(a.tagName==='INPUT'||a.tagName==='SELECT')}
-let sumT=null,lastSum='';
+let sumT=null,lastSum='';const lastAna={};
+function anaFor(m){const of=filt;filt={m:m.id,s:'all'};try{const d=mentalData();if(d.pts<20)return null;const th=mentalTheme(d);
+ const ts=touchesF(),tec={};F.forEach(([f])=>{const a=agg(ts.filter(t=>t.f===f),f);if(a.tot)tec[f]=[a.tot,a.pos,a.eff,a['='],a['#'],a['/']]});
+ const en=ts.filter(t=>t.pt&&t.ph),wn=a=>a.filter(t=>t.pt>0).length,cpA=en.filter(t=>t.ph==='CP'),bpA=en.filter(t=>t.ph==='BP');tec.cp=[wn(cpA),cpA.length];tec.bp=[wn(bpA),bpA.length];
+ const raA=agg(ts.filter(t=>t.ap==='RA'),'A'),caA=agg(ts.filter(t=>t.ap==='CA'),'A');tec.ra=[raA.tot,raA.eff];tec.ca=[caA.tot,caA.eff];
+ const prw=(f,k)=>statRows(ts,f).rows.filter(r=>r.tot>=4).map(r=>[String(r.nm||''),r.tot,r[k],r['=']]);tec.pR=prw('R','pos');tec.pA=prw('A','eff');tec.pB=prw('B','pos');
+ const sw=(m.sets||[]).filter(x=>x.us+x.them>0);
+ return {id:m.id,data:m.date,avv:m.opp,res:[sw.filter(x=>x.us>x.them).length,sw.filter(x=>x.us<x.them).length],sets:sw.map(x=>x.us+'-'+x.them),punti:[d.won,d.pts],parziali:d.runs,maxParziale:d.maxRun,dopoErrore:[d.errNext,d.errN],errDopoErr:[d.errErr,d.errN],finali:[d.finW,d.finN],partenza:[d.stW,d.stN],tema:th?th.k:'',tec}}catch(e){return null}finally{filt=of}}
+function queueAna(){S.matches.filter(m=>m.done&&!m.imp).forEach(m=>{const a=anaFor(m);if(!a)return;const j=JSON.stringify(a);if(lastAna[m.id]===j)return;lastAna[m.id]=j;
+ DB.doc('riepilogo/an_'+m.id).set(a).catch(()=>{delete lastAna[m.id]});try{window.__calRes&&window.__calRes(m.date,a.res,a.sets)}catch(e){}})}
 function buildSummary(){canonImp();const ms=S.matches.filter(m=>m.done).sort((a,b)=>(a.date+(a.created||0)).localeCompare(b.date+(b.created||0)));
  const pl={};S.roster.forEach(r=>{pl[r.id]={num:String(r.num),name:r.name,role:r.role,m:{}}});
  ms.forEach(m=>(m.touches||[]).forEach(t=>{if(!t.p||!t.f)return;const P=pl[t.p]||(pl[t.p]={num:String(t.n),name:t.nm,role:'',m:{}});const mm=P.m[m.id]||(P.m[m.id]={});const c=mm[t.f]||(mm[t.f]=[0,0,0,0,0,0]);const i=R.indexOf(t.r);if(i>=0)c[i]++}));
  Object.values(pl).forEach(P=>Object.keys(P.m).forEach(k=>Object.keys(P.m[k]).forEach(f=>{P.m[k][f]=P.m[k][f].join(',')})));
  return {matches:ms.map(m=>{const sw=(m.sets||[]).filter(x=>x.us+x.them>0);return {id:m.id,date:m.date,opp:m.opp,imp:!!m.imp,res:m.imp&&m.res?[+m.res.us||0,+m.res.them||0]:[sw.filter(x=>x.us>x.them).length,sw.filter(x=>x.us<x.them).length],sets:sw.map(x=>x.us+'-'+x.them)}}),players:pl}}
-function queueSummary(){if(!DB)return;clearTimeout(sumT);sumT=setTimeout(()=>{try{const d=buildSummary(),j=JSON.stringify(d);if(j===lastSum)return;lastSum=j;d.upd=Date.now();DB.doc('riepilogo/giocatori').set(d).catch(()=>{lastSum=''})}catch(e){}},4000)}
+function queueSummary(){if(!DB)return;clearTimeout(sumT);sumT=setTimeout(()=>{try{const d=buildSummary(),j=JSON.stringify(d);if(j===lastSum)return;lastSum=j;d.upd=Date.now();DB.doc('riepilogo/giocatori').set(d).catch(()=>{lastSum=''})}catch(e){}try{queueAna()}catch(e){}},4000)}
 function connect(db){
  DB=db;setSync('wait');
  const timer=setTimeout(()=>{if(sync==='wait')setSync('err')},10000);
