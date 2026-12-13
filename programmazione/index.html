@@ -22,7 +22,8 @@ h1{font-size:clamp(32px,6vw,48px);text-wrap:balance}h2{font-size:28px}h3{font-si
 .top p{margin:4px 0 0;color:#c9d6ea}
 .tabs{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
 .tabs a{flex:none;color:#dbe5f3;text-decoration:none;font:600 17px "Barlow Condensed";padding:12px 16px;border-radius:10px 10px 0 0;letter-spacing:.02em}
-.tabs a.on{background:var(--bg);color:var(--ink)}
+.tabs a.on{background:var(--bg);color:var(--ink)}.tsep{flex:none;align-self:center;margin:0 4px 0 14px;padding:3px 8px;border-radius:6px;background:#f0832a;color:#1b0d00;font:700 13px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase}
+#scoutFr{display:none;position:fixed;left:0;right:0;bottom:0;width:100%;border:0;background:#fff;z-index:30}body.scoutOn #scoutFr{display:block}body.scoutOn{overflow:hidden}body.scoutOn #app,body.scoutOn #fbOut,body.scoutOn #fbStaff,body.scoutOn .pubChip{display:none!important}
 main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 64px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
 .mut{color:var(--mut)}.sm{font-size:14px}
@@ -189,7 +190,7 @@ async function publisher(){
  const SQ=['sq_info','sq_meso','sq_micro','sq_sedute','sq_esercizi','sq_temi','sq_rosa','sq_partite','sq_calendario','sq_presenze','sq_abbinamenti','sq_focus','sq_schede'];
  const src={},sq={},seen=new Set();let riep=null,t=null,busy=false,again=false;
  const kick=()=>{clearTimeout(t);t=setTimeout(run,1200)};
- const chip=document.createElement('div');chip.style.cssText='position:fixed;left:10px;bottom:10px;z-index:40;font:13px Barlow,system-ui,sans-serif;background:rgba(15,47,92,.85);color:#fff;border-radius:999px;padding:6px 12px;pointer-events:none';chip.textContent='App squadra: collegamento…';document.body.appendChild(chip);
+ const chip=document.createElement('div');chip.className='pubChip';chip.style.cssText='position:fixed;left:10px;bottom:10px;z-index:40;font:13px Barlow,system-ui,sans-serif;background:rgba(15,47,92,.85);color:#fff;border-radius:999px;padding:6px 12px;pointer-events:none';chip.textContent='App squadra: collegamento…';document.body.appendChild(chip);
  const hm=()=>new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
  const need=SRC.length+SQ.length+1;
  SRC.forEach(c=>fs.collection(c).onSnapshot(q=>{src[c]=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));seen.add(c);kick()},()=>{}));
@@ -275,7 +276,7 @@ async function checkImport(){try{const d=await fs.doc('config/stagione').get();i
   <h1 id="tt">Programmazione allenamenti</h1>
   <p id="st">Pol. Bagnatica Titans</p>
   <nav class="tabs" id="tabs">
-    <a href="#stagione">Stagione</a><a href="#settimana">Settimana</a><a href="#esercizi">Esercizi</a><a href="#mentale">Temi mentali</a><a href="#rosa">Rosa e intensità</a>
+    <a href="#stagione">Stagione</a><a href="#settimana">Settimana</a><a href="#esercizi">Esercizi</a><a href="#mentale">Temi mentali</a><a href="#rosa">Rosa e intensità</a><span class="tsep">Scout</span><a href="#scout-live">Partita</a><a href="#scout-stats">Statistiche</a><a href="#scout-tatt">Tattica</a><a href="#scout-gioc">Giocatori</a><a href="#scout-rosa">Rosa scout</a><a href="#scout-storico">Storico</a>
   </nav>
 </header>
 <main id="app"><p class="mut">Caricamento della programmazione…</p></main>
@@ -561,7 +562,16 @@ function vRosa(){
   ${l.map(p=>{const e=ageOf(p),hm=e?Math.round(208-.7*e):0;return `<tr><td class="n">${esc(p.numero||'')}</td><td><b>${esc(p.nome)}</b>${p.completo?`<br><span class="mut sm">${esc(p.completo)}</span>`:''}${p.focus?`<br><span class="sm"><b>Focus:</b> ${esc(p.focus)}</span>`:''}</td><td>${esc(RUOLI[p.ruolo]||p.ruolo||'')}</td><td class="n">${e||'<span class="mut">—</span>'}</td><td class="n">${hm||''}</td><td class="n">${hm?Math.round(hm*G.lo)+'–'+Math.round(hm*G.hi)+' bpm':'<span class="mut">manca la data di nascita</span>'}</td><td>${canWrite?`<button data-pl="${esc(p.id)}">Modifica</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
   ${l.length?'':'<p class="mut">Nessun giocatore in rosa.</p>'}</section>`}
 
+const SCV=['live','stats','tatt','gioc','rosa','storico'];
+function scoutView(){const h=location.hash.slice(1);if(!h.startsWith('scout-'))return null;const t=h.slice(6);return SCV.includes(t)?t:'live'}
+function showScout(t){document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#scout-'+t));document.body.classList.add('scoutOn');
+  let f=$('#scoutFr');const top=()=>{f.style.top=Math.max(0,document.querySelector('header.top').getBoundingClientRect().bottom)+'px'};
+  if(!f){f=document.createElement('iframe');f.id='scoutFr';f.title='Scout';f.allow='fullscreen';document.body.appendChild(f);f.src='../scout/?embed=1#'+t;window.addEventListener('resize',()=>{if(document.body.classList.contains('scoutOn'))top()})}
+  else{try{if(f.contentWindow.location.hash!=='#'+t)f.contentWindow.location.hash=t}catch(e){f.src='../scout/?embed=1#'+t}}
+  window.scrollTo(0,0);top()}
+window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!SCV.includes(e.data.scoutView))return;const v=e.data.scoutView;if(location.hash!=='#scout-'+v){history.replaceState(null,'','#scout-'+v);document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#scout-'+v))}});
 function render(){
+  {const sv=scoutView();if(sv){showScout(sv);return}document.body.classList.remove('scoutOn')}
   const v=['stagione','settimana','esercizi','mentale','rosa'].includes(location.hash.slice(1))?location.hash.slice(1):'stagione';
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
   $('#tt').textContent=S.cfg.nome?'Programmazione '+S.cfg.nome.replace(/^stagione\s*/i,''):'Programmazione allenamenti';

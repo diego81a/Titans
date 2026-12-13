@@ -247,6 +247,7 @@ th{font-size:14px;color:var(--mute);font-weight:600}tr.team td{font-weight:700;b
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 #gate{position:fixed;inset:0;z-index:50;background:#0f2f5c;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font:16px/1.5 Barlow,system-ui,sans-serif;text-align:center}
+html.emb header.top nav,html.emb header.top .brand,html.emb .inst,html.emb #fbOut{display:none!important}
 #gate .box{max-width:420px}#gate img{width:84px;border-radius:14px;background:#fff;padding:6px}
 #gate h1{font:700 30px "Barlow Condensed",Barlow,sans-serif;margin:14px 0 6px}#gate p{color:#c9d6ea;margin:6px 0 18px}
 #gate button{font:600 17px Barlow,system-ui,sans-serif;min-height:48px;padding:0 22px;border-radius:12px;border:0;background:#f0832a;color:#1b0d00;cursor:pointer}
@@ -357,7 +358,8 @@ try{const o=JSON.parse(localStorage.getItem('scout-pallavolo-stato')||'null');if
 let TCK={};try{TCK=JSON.parse(localStorage.getItem('scout-tattica')||'{}')||{}}catch(e){TCK={}}
 let instOK=false,DK=null,secT=false,frT=false,REDO=[],unlF=null,selP=null,chMode='eff',chData=null,chHide={},gSel='all';
 let compact=false;try{compact=localStorage.getItem('scout-compact')==='1'}catch(e){}
-let view='live',sel={p:null,f:null},autoPt=true,ask=null,toastT,DB=null,DL=null,sync='wait',rosterDirty=false;
+let view='live';const EMB=new URLSearchParams(location.search).has('embed')&&window.parent!==window;const hv=()=>{const h=location.hash.slice(1);if(['live','stats','tatt','gioc','rosa','storico'].includes(h))view=h};if(EMB){hv();document.documentElement.classList.add('emb');window.addEventListener('hashchange',()=>{const o=view;hv();if(view!==o){ask=null;render()}})}
+let sel={p:null,f:null},autoPt=true,ask=null,toastT,DB=null,DL=null,sync='wait',rosterDirty=false;
 let filt={m:'auto',s:'all'},pick=[],pickSet=null,pickServe=null,pickSP=null,pickOpp=Array(13).fill(''),subOut=null,subIn=null,subRole=null;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>new Date().toISOString().slice(0,10);
@@ -772,7 +774,7 @@ function vGioc(){
 }
 function canonImp(){const byN={};S.roster.forEach(r=>{byN[String(r.num)]=r});S.matches.forEach(m=>{if(!m.imp)return;(m.touches||[]).forEach(t=>{if(t.p&&String(t.p).startsWith('imp-n')){const r=byN[String(t.n)];if(r){t.p=r.id;t.nm=r.name}}})})}
 function render(){
- canonImp();chData=null;CHS={};
+ canonImp();chData=null;CHS={};if(EMB){try{if(location.hash!=='#'+view)history.replaceState(null,'','#'+view);parent.postMessage({scoutView:view},location.origin)}catch(e){}}
  const tabs=[['live','Partita'],['stats','Statistiche'],['tatt','Tattica'],['gioc','Giocatori'],['rosa','Rosa'],['storico','Storico']];
  const v={live:vLive,stats:vStats,tatt:vTatt,gioc:vGioc,rosa:vRosa,storico:vStorico}[view]();
  document.body.classList.toggle('compact',compact);
