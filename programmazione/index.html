@@ -148,7 +148,7 @@ const dec=v=>Array.isArray(v)?v.map(dec):(v&&typeof v==='object')?(Object.keys(v
 const wSnap=s=>({id:s.id,exists:s.exists,metadata:s.metadata,data:()=>{const d=s.data();return d===undefined?undefined:dec(d)}});
 const wRef=r=>({id:r.id,path:r.path,set:(d,o)=>r.set(enc(d),o),update:d=>r.update(enc(d)),delete:()=>r.delete(),get:async()=>wSnap(await r.get()),onSnapshot:(n,e)=>r.onSnapshot(s=>n(wSnap(s)),e)});
 const fs={doc:p=>wRef(fs0.doc(p)),collection:c=>{const cr=fs0.collection(c);return {doc:id=>wRef(id?cr.doc(id):cr.doc()),onSnapshot:(n,e)=>cr.onSnapshot(q=>n({docs:q.docs.map(wSnap),metadata:q.metadata,size:q.size,empty:q.empty}),e)}},
-  batch:()=>{const b=fs0.batch();return {set:(r,d)=>b.set(fs0.doc(r.path),enc(d)),commit:()=>b.commit()}}};
+  batch:()=>{const b=fs0.batch();return {set:(r,d)=>b.set(fs0.doc(r.path),enc(d)),update:(r,d)=>b.update(fs0.doc(r.path),enc(d)),delete:r=>b.delete(fs0.doc(r.path)),commit:()=>b.commit()}}};
 let ready,resolveReady;ready=new Promise(r=>resolveReady=r);
 const userNs={
   id:async()=>auth.currentUser?.uid||null,
@@ -171,8 +171,80 @@ auth.onAuthStateChanged(async u=>{
   gate.remove();
   if(!started){started=true;resolveReady();
     const b=document.createElement('button');b.id='fbOut';b.textContent='Esci';b.title=u.email||'';b.onclick=async()=>{await auth.signOut();location.reload()};document.body.appendChild(b);
-    if((u.email||'').toLowerCase()===OWNER)checkImport()}
+    if((u.email||'').toLowerCase()===OWNER){checkImport();publisher()}}
 });
+
+// ===== Pubblicazione verso l'app squadra (gira solo per il proprietario) =====
+async function publisher(){
+ const CAL={"g2115": {"data": "2026-10-23", "ora": "21:15", "avv": "Pol. Cappuccinese Volley", "inCasa": true, "luogo": "Palestra Comunale F. Galessi, Via Kennedy, 17, Bagnatica", "giornata": 1, "gara": 2115, "andata": true}, "g2121": {"data": "2026-10-30", "ora": "21:00", "avv": "Rulmeca Volley Almevilla", "inCasa": false, "luogo": "Palestra Scuola Elementare, Via Don Iseni, Almè", "giornata": 2, "gara": 2121, "andata": true}, "g2126": {"data": "2026-11-06", "ora": "21:15", "avv": "Accademia Guardia di Finanza", "inCasa": true, "luogo": "Palestra Comunale F. Galessi, Via Kennedy, 17, Bagnatica", "giornata": 3, "gara": 2126, "andata": true}, "g2132": {"data": "2026-11-13", "ora": "21:15", "avv": "Pallavolo Boltiere", "inCasa": false, "luogo": "Palestra Comunale Atleti Azzurri d'Italia, Via Tiziano Vecellio, Boltiere", "giornata": 4, "gara": 2132, "andata": true}, "g2137": {"data": "2026-11-16", "ora": "21:15", "avv": "Oratorio San Tomaso", "inCasa": false, "luogo": "Scuola Media Don Milani, Via Feramolino, 6, Bergamo", "giornata": 5, "gara": 2137, "andata": true}, "g2142": {"data": "2026-11-27", "ora": "21:15", "avv": "Curno 2010", "inCasa": true, "luogo": "Palestra Comunale F. Galessi, Via Kennedy, 17, Bagnatica", "giornata": 6, "gara": 2142, "andata": true}, "g2143": {"data": "2026-12-04", "ora": "21:00", "avv": "Treviglio Stefano Frutta", "inCasa": false, "luogo": "Palestra Rossini, Via Vespucci, 2, Treviglio", "giornata": 7, "gara": 2143, "andata": true}, "g2149": {"data": "2026-12-11", "ora": "21:15", "avv": "Pallavolo Cisano 2DM", "inCasa": true, "luogo": "Palestra Comunale F. Galessi, Via Kennedy, 17, Bagnatica", "giornata": 8, "gara": 2149, "andata": true}, "g2155": {"data": "2026-12-18", "ora": "21:00", "avv": "A.S.D. Bottanuco Volley", "inCasa": false, "luogo": "Palestra Centro Rosmini, Via Manzoni, 30, Medolago", "giornata": 9, "gara": 2155, "andata": true}, "g2160": {"data": "2027-01-22", "ora": "21:00", "avv": "Pol. Cappuccinese Volley", "inCasa": false, "luogo": "Palestra Comunale, Via Cavalli, Romano di Lombardia", "giornata": 10, "gara": 2160, "andata": false}, "g2166": {"data": "2027-01-29", "ora": "21:15", "avv": "Rulmeca Volley Almevilla", "inCasa": true, "luogo": "Palestra Comunale F. Galessi, Via Kennedy, 17, Bagnatica", "giornata": 11, "gara": 2166, "andata": false}, "g2171": {"data": "2027-02-02", "ora": "21:00", "avv": "Accademia Guardia di Finanza", "inCasa": false, "luogo": "Palestra Accademia Guardia di Finanza, Piazzetta Giulio Marcovigi, 1, Bergamo", "giornata": 12, "gara": 2171, "andata": false}, "g2177": {"data": "2027-02-12", "ora": "21:15", "avv": "Pallavolo Boltiere", "inCasa": true, "luogo": "Palestra Comunale F. Galessi, Via Kennedy, 17, Bagnatica", "giornata": 13, "gara": 2177, "andata": false}, "g2182": {"data": "2027-02-19", "ora": "21:15", "avv": "Oratorio San Tomaso", "inCasa": true, "luogo": "Palestra Comunale F. Galessi, Via Kennedy, 17, Bagnatica", "giornata": 14, "gara": 2182, "andata": false}, "g2187": {"data": "2027-02-23", "ora": "20:45", "avv": "Curno 2010", "inCasa": false, "luogo": "Palestra Scuole Medie Pascoli, Via IV Novembre, 27, Curno", "giornata": 15, "gara": 2187, "andata": false}, "g2188": {"data": "2027-03-05", "ora": "21:15", "avv": "Treviglio Stefano Frutta", "inCasa": true, "luogo": "Palestra Comunale F. Galessi, Via Kennedy, 17, Bagnatica", "giornata": 16, "gara": 2188, "andata": false}, "g2194": {"data": "2027-03-12", "ora": "21:15", "avv": "Pallavolo Cisano 2DM", "inCasa": false, "luogo": "Palestra Comunale, Via Valdigerra, Pontida", "giornata": 17, "gara": 2194, "andata": false}, "g2200": {"data": "2027-03-19", "ora": "21:15", "avv": "A.S.D. Bottanuco Volley", "inCasa": true, "luogo": "Palestra Comunale F. Galessi, Via Kennedy, 17, Bagnatica", "giornata": 18, "gara": 2200, "andata": false}}, FRASI=[{"t": "Costruiamo una mentalità combattendo la cultura degli alibi."}, {"t": "Non parliamo dell’alzata: la risolviamo."}, {"t": "L’errore non è incapacità: è il modo in cui impariamo e cresciamo."}, {"t": "Siamo pronti su ogni palla, per non dover mai sperare in un’altra occasione."}, {"t": "Essere coraggiosi non vuol dire non avere paura, ma accettarla e giocare."}, {"t": "Usiamo le sconfitte più amare per tornare ancora più forti."}, {"t": "Chi vince festeggia, chi perde spiega: noi scegliamo di festeggiare."}, {"t": "La nostra verità si vede negli occhi, non nelle urla."}];
+ const SRC=['config','meso','micro','sedute','esercizi','temi','rosa'];
+ const SQ=['sq_info','sq_meso','sq_micro','sq_sedute','sq_esercizi','sq_temi','sq_rosa','sq_partite','sq_calendario','sq_presenze','sq_abbinamenti','sq_focus','sq_schede'];
+ const src={},sq={},seen=new Set();let riep=null,t=null,busy=false,again=false;
+ const kick=()=>{clearTimeout(t);t=setTimeout(run,2500)};
+ const need=SRC.length+SQ.length+1;
+ SRC.forEach(c=>fs.collection(c).onSnapshot(q=>{src[c]=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));seen.add(c);kick()},()=>{}));
+ SQ.forEach(c=>fs.collection(c).onSnapshot(q=>{sq[c]=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));seen.add(c);kick()},()=>{seen.add(c)}));
+ fs.doc('riepilogo/giocatori').onSnapshot(d=>{riep=d.exists?d.data():null;seen.add('riep');kick()},()=>{seen.add('riep')});
+ const stab=v=>Array.isArray(v)?'['+v.map(stab).join(',')+']':(v&&typeof v==='object')?'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stab(v[k])).join(',')+'}':JSON.stringify(v===undefined?null:v);
+ const same=(a,b,skip=[])=>{const s=o=>{if(!o)return o;const c={...o};skip.forEach(k=>delete c[k]);return c};return stab(s(a))===stab(s(b))};
+ const pick=(o,ks)=>{const r={};ks.forEach(k=>{if(o[k]!==undefined&&o[k]!==null)r[k]=o[k]});return r};
+ const isoL=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
+ async function run(){if(seen.size<need)return;if(busy){again=true;return}busy=true;
+  try{
+   const now=new Date(),today=isoL(now),mon=new Date(now);mon.setDate(mon.getDate()-((mon.getDay()+6)%7));const L=isoL(mon);
+   const want={};SQ.forEach(c=>want[c]={});const ops=[];
+   const cfg=(src.config||{}).stagione||{};
+   want.sq_info.cfg={...pick(cfg,['nome','squadra','campionato','prep']),allenatore:cfg.allenatore||'Diego'};
+   Object.entries(src.meso||{}).forEach(([id,m])=>want.sq_meso[id]=pick(m,['nome','inizio','fine','colore','obiettivo']));
+   const micro=src.micro||{};
+   Object.entries(micro).forEach(([id,m])=>{const o=pick(m,['nome','inizio','mesoId','grado']);if(m.temaId)o.temaId=m.temaId;if(m.obiettivo)o.obiettivo=m.obiettivo;want.sq_micro[id]=o});
+   const used=new Set();const RK=['min','fase','chi','turno','prep','tec','prepT','tecT','prepEs','tecEs','prepD','tecD'];
+   Object.entries(src.sedute||{}).forEach(([id,s])=>{const mi=micro[s.microId];const full=mi&&mi.inizio>=L;
+     const righe=full?(s.righe||[]).map(r=>{const o=pick(r,RK);if(o.prepEs)used.add(o.prepEs);if(o.tecEs)used.add(o.tecEs);return o}):[];
+     want.sq_sedute[id]={...pick(s,['microId','data','tipo','durata']),gruppi:s.gruppi||{A:[],B:[]},righe}});
+   Object.entries(src.esercizi||{}).forEach(([id,e])=>{if(used.has(id))want.sq_esercizi[id]=pick(e,['nome','fase','colonna','min','descrizione','disegno'])});
+   Object.entries(src.temi||{}).forEach(([id,e])=>want.sq_temi[id]=pick(e,['nome','chiave','obiettivo','comportamento']));
+   const rosa=src.rosa||{};Object.entries(rosa).forEach(([id,p])=>want.sq_rosa[id]=pick(p,['nome','numero','ruolo']));
+   // partite di squadra dallo scout
+   const prova=s=>/prova/i.test(String(s||''));const P=(riep&&riep.players)||{},M=((riep&&riep.matches)||[]).filter(m=>!prova(m.opp));
+   const cnt=s=>String(s||'').split(',').map(x=>+x||0).concat([0,0,0,0,0,0]).slice(0,6);
+   M.forEach(m=>{const sum={};Object.values(P).forEach(pl=>{const fm=(pl.m||{})[m.id];if(!fm)return;Object.entries(fm).forEach(([f,s])=>{const c=cnt(s);sum[f]=(sum[f]||[0,0,0,0,0,0]).map((x,i)=>x+c[i])})});
+     const tec={};Object.entries(sum).forEach(([f,c])=>{const tot=c.reduce((a,b)=>a+b,0);if(!tot)return;const pos=Math.round((c[0]+c[1]+(f==='B'?c[4]:0))/tot*100),eff=Math.round((c[0]+(f==='B'?c[4]:-c[4])-c[5])/tot*100);tec[f]=[tot,pos,eff,c[5],c[0],c[4]]});
+     const mp=Object.values(micro).find(x=>x.partita&&x.partita.data===m.date);if(mp&&mp.partita.tec){['cp','bp','ra','ca'].forEach(k=>{if(mp.partita.tec[k])tec[k]=mp.partita.tec[k]})}
+     const o={data:m.date,avv:m.opp,res:m.res||[0,0],sets:m.sets||[],tec};
+     if((m.sets||[]).length){let a=0,b=0;m.sets.forEach(s=>{const [x,y]=String(s).split('-').map(Number);a+=x||0;b+=y||0});o.punti=[a,a+b]}
+     want.sq_partite[m.date]=o});
+   // calendario e frasi (solo se mancano)
+   if(!Object.keys(sq.sq_calendario||{}).length)Object.entries(CAL).forEach(([id,c])=>want.sq_calendario[id]=c);else want.sq_calendario=null;
+   if(!(sq.sq_info||{}).frasi)want.sq_info.frasi={list:FRASI};
+   // giocatori confermati
+   const pres=sq.sq_presenze||{},abb=sq.sq_abbinamenti||{};const conf={};
+   Object.entries(pres).forEach(([uid,d])=>{const a=abb[uid];if(d.pid&&a&&a.ok&&a.pid===d.pid&&rosa[d.pid])conf[uid]=d.pid});
+   const d2=today.split('-').reverse().join('/');
+   Object.entries(conf).forEach(([uid,pid])=>{const f=String(rosa[pid].focus||'').trim();if(f)want.sq_focus[uid]={testo:f};
+     const num=String(rosa[pid].numero);const pl=Object.values(P).find(x=>String(x.num)===num);
+     const ms=pl?M.filter(m=>(pl.m||{})[m.id]).sort((a,b)=>a.date.localeCompare(b.date)).map(m=>({date:m.date,opp:m.opp,res:m.res||[0,0],f:Object.fromEntries(Object.entries(pl.m[m.id]).map(([f,s])=>[f,cnt(s)]))})):[];
+     want.sq_schede[uid]={player:{num:pl?pl.num:num,name:pl?pl.name:rosa[pid].nome,role:pl?pl.role:''},matches:ms,upd:d2}});
+   // differenze
+   const managed=['sq_info','sq_meso','sq_micro','sq_sedute','sq_esercizi','sq_temi','sq_rosa','sq_partite','sq_calendario','sq_focus','sq_schede'];
+   let changedPlan=false;
+   managed.forEach(c=>{const w=want[c];if(w===null)return;const cur=sq[c]||{};
+     Object.entries(w).forEach(([id,v])=>{const skip=c==='sq_info'&&id==='cfg'?['aggiornato']:c==='sq_schede'?['upd']:[];if(!same(cur[id],v,skip)){ops.push(['set',c+'/'+id,v]);if(c!=='sq_schede'&&c!=='sq_focus')changedPlan=true}});
+     if(c!=='sq_info'&&c!=='sq_calendario')Object.keys(cur).forEach(id=>{if(!(id in w))ops.push(['del',c+'/'+id])})});
+   if(changedPlan){const i=ops.findIndex(o=>o[1]==='sq_info/cfg');const v={...want.sq_info.cfg,aggiornato:new Date().toISOString()};if(i>=0)ops[i][2]=v;else ops.push(['set','sq_info/cfg',v])}
+   // assenze dall'app squadra alla programmazione
+   const noBy={};Object.entries(conf).forEach(([uid,pid])=>{const r=(pres[uid].risposte)||{};Object.entries(r).forEach(([sid,v])=>{if(v==='no')(noBy[sid]=noBy[sid]||new Set()).add(pid)})});
+   Object.entries(src.sedute||{}).forEach(([id,s])=>{if(!s.data||s.data<today||s.tipo==='riposo')return;const no=[...(noBy[id]||[])].sort();
+     const upd={};if(s.tipo==='all'){const old=s.assentiApp||[];const ass=[...new Set((s.assenti||[]).filter(x=>!old.includes(x)).concat(no))];
+       const g=s.gruppi||{A:[],B:[]};const gr={A:(g.A||[]).filter(x=>!no.includes(x)),B:(g.B||[]).filter(x=>!no.includes(x))};
+       const righe=(s.righe||[]).map(r=>r.gioc?{...r,gioc:r.gioc.filter(x=>!no.includes(x))}:r);
+       if(!same(ass,s.assenti||[]))upd.assenti=ass;if(!same(no,old))upd.assentiApp=no;if(!same(gr,g)&&(s.gruppi||no.length))upd.gruppi=gr;if(!same(righe,s.righe||[]))upd.righe=righe}
+     if(!s.app||s.app.no!==no.length)upd.app={no:no.length,at:new Date().toISOString()};
+     if(Object.keys(upd).length)ops.push(['upd','sedute/'+id,upd])});
+   for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(([k,p,v])=>{if(k==='set')b.set({path:p},v);else if(k==='del')b.delete({path:p});else b.update({path:p},v)});await b.commit()}
+  }catch(e){console.warn('pubblicazione',e)}
+  busy=false;if(again){again=false;kick()}}
+}
 async function checkImport(){try{const d=await fs.doc('config/stagione').get();if(d.exists)return}catch(e){return}
   const bx=document.createElement('div');bx.id='imp';bx.innerHTML='Il database è vuoto. Scegli il file <b>dati_titans.json</b> che ti ha mandato Claude: <label style="display:inline-block"><input type="file" id="impF" accept=".json,application/json" style="display:none"><span style="display:inline-block;font-weight:600;padding:10px 16px;border-radius:10px;background:#f0832a;margin-left:6px;cursor:pointer">Scegli il file</span></label>';document.body.appendChild(bx);
   document.getElementById('impF').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;bx.textContent='Importo…';
