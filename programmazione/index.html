@@ -199,8 +199,10 @@ async function publisher(){
    const micro=src.micro||{};
    Object.entries(micro).forEach(([id,m])=>{const o=pick(m,['nome','inizio','mesoId','grado']);if(m.temaId)o.temaId=m.temaId;if(m.obiettivo)o.obiettivo=m.obiettivo;want.sq_micro[id]=o});
    const used=new Set();const RK=['min','fase','chi','turno','prep','tec','prepT','tecT','prepEs','tecEs','prepD','tecD'];
-   Object.entries(src.sedute||{}).forEach(([id,s])=>{const mi=micro[s.microId];const full=mi&&mi.inizio>=L;
-     const righe=full?(s.righe||[]).map(r=>{const o=pick(r,RK);if(o.prepEs)used.add(o.prepEs);if(o.tecEs)used.add(o.tecEs);return o}):[];
+   const nomi=[...new Set(Object.values(src.rosa||{}).flatMap(p=>String(p.nome||'').split(/\s+/)).filter(x=>x.length>=4))].map(x=>x.toLowerCase());
+   const personale=t=>{const s=String(t||'').toLowerCase();return nomi.some(n=>new RegExp('(^|[^a-zà-ù])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-zà-ù]|$)').test(s))};
+   Object.entries(src.sedute||{}).forEach(([id,s])=>{
+     const righe=(s.righe||[]).map(r=>{const o=pick(r,RK);['prep','tec'].forEach(sd=>{if(personale(o[sd])){if(!o[sd+'T']&&!o[sd+'Es'])o[sd+'T']=r.fase||'Esercizio';o[sd]=''}if(personale(o[sd+'T']))o[sd+'T']=r.fase||'Esercizio'});if(o.prepEs)used.add(o.prepEs);if(o.tecEs)used.add(o.tecEs);return o});
      want.sq_sedute[id]={...pick(s,['microId','data','tipo','durata']),gruppi:s.gruppi||{A:[],B:[]},righe}});
    Object.entries(src.esercizi||{}).forEach(([id,e])=>{if(used.has(id))want.sq_esercizi[id]=pick(e,['nome','fase','colonna','min','descrizione','disegno'])});
    Object.entries(src.temi||{}).forEach(([id,e])=>want.sq_temi[id]=pick(e,['nome','chiave','obiettivo','comportamento']));
