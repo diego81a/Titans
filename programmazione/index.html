@@ -122,6 +122,12 @@ details.how{margin:6px 0 4px}details.how summary{cursor:pointer;color:var(--mut)
 .hcourt .pz{display:grid;gap:2px;margin:0;position:relative;z-index:1;text-align:center}.hcourt .pz span{font:700 22px 'Barlow Condensed',sans-serif;color:#10223a;line-height:1}
 .hcourt select{min-width:0;width:100%;font-size:14px;padding:6px 4px;background:#fff;color:#10223a;border-radius:8px;text-align:center}
 .libx{display:flex;align-items:center;gap:8px;margin-top:14px}.libx span{font-weight:700}.libx select{flex:1;min-width:0}
+.pcar{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 14px;margin:0 -2px;-webkit-overflow-scrolling:touch}
+.pcard{flex:0 0 min(300px,82vw);scroll-snap-align:start;background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column}
+.pcard .ph{display:flex;gap:12px;align-items:center}.pcard .pn{font:700 40px/1 'Barlow Condensed',sans-serif;color:var(--org,#f0832a);min-width:1.4em;text-align:center}.pcard h3{margin:0;font-size:22px}
+.pcard .tgt{margin-top:12px;background:var(--blue,#0f2f5c);color:#fff;border-radius:12px;padding:10px 12px;display:grid}.pcard .tgt .num{font-size:34px;line-height:1.05}.pcard .tgt .sm{opacity:.85}
+.pcard .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.pcard .kv div{display:grid}.pcard .kv span{font-size:12px;color:var(--mut)}.pcard .kv b{font-size:20px}
+.pcard button{margin-top:auto}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="manifest" href="manifest.json">
@@ -321,6 +327,8 @@ async function publisher(){
        const g=s.gruppi||{A:[],B:[]};const gr={A:(g.A||[]).filter(x=>!no.includes(x)),B:(g.B||[]).filter(x=>!no.includes(x))};
        const righe=(s.righe||[]).map(r=>r.gioc?{...r,gioc:r.gioc.filter(x=>!no.includes(x))}:r);
        if(!same(ass,s.assenti||[]))upd.assenti=ass;if(!same(no,old))upd.assentiApp=no;if(!same(gr,g)&&(s.gruppi||no.length))upd.gruppi=gr;if(!same(righe,s.righe||[]))upd.righe=righe}
+     else if(['casa','fuori','partita'].includes(s.tipo)){const old=s.assentiApp||[];const ass=[...new Set((s.assenti||[]).filter(x=>!old.includes(x)).concat(no))];const cv=(s.convocati||[]).filter(x=>!no.includes(x));
+       if(!same(ass,s.assenti||[]))upd.assenti=ass;if(!same(no,old))upd.assentiApp=no;if(!same(cv,s.convocati||[]))upd.convocati=cv}
      if(!s.app||s.app.no!==no.length)upd.app={no:no.length,at:new Date().toISOString()};
      if(Object.keys(upd).length)ops.push(['upd','sedute/'+id,upd])});
    chip.textContent=ops.length?'App squadra: aggiorno…':'App squadra: aggiornata ✓ '+hm();
@@ -631,10 +639,15 @@ function vRosa(){
   const m=S.micro.find(x=>x.id===cur);const g=gRosa||(GR[m?.grado]?m.grado:'4'),G=GR[g];
   const l=[...S.rosa].sort((a,b)=>(+a.numero||0)-(+b.numero||0));
   return `<section><div class="row"><h2 class="sp">Rosa e intensità personalizzata</h2>${canWrite?'<button class="pri" data-a="newpl">+ Giocatore</button>':''}</div>
-  <p class="mut" style="max-width:68ch">Con età diverse, lo stesso numero di battiti vuol dire fatica diversa. Qui il target di ogni giocatore viene calcolato sulla sua frequenza massima stimata (FC max = 208 − 0,7 × età).</p>
-  <div style="max-width:320px"><label for="gR">Grado da calcolare</label><select id="gR">${GK.map(k=>`<option value="${k}"${k===g?' selected':''}>${esc(gName(k))}</option>`).join('')}</select></div>
-  <div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>N°</th><th>Giocatore</th><th>Ruolo</th><th>Età</th><th>FC max</th><th>Target ${esc(gName(g))}</th><th></th></tr></thead><tbody>
-  ${l.map(p=>{const e=ageOf(p),hm=e?Math.round(208-.7*e):0;return `<tr><td class="n">${esc(p.numero||'')}</td><td><b>${esc(p.nome)}</b>${p.completo?`<br><span class="mut sm">${esc(p.completo)}</span>`:''}${p.focus?`<br><span class="sm"><b>Focus:</b> ${esc(p.focus)}</span>`:''}</td><td>${esc(RUOLI[p.ruolo]||p.ruolo||'')}</td><td class="n">${e||'<span class="mut">—</span>'}</td><td class="n">${hm||''}</td><td class="n">${hm?Math.round(hm*G.lo)+'–'+Math.round(hm*G.hi)+' bpm':'<span class="mut">manca la data di nascita</span>'}</td><td>${canWrite?`<button data-pl="${esc(p.id)}">Modifica</button>`:''}</td></tr>`}).join('')}</tbody></table></div>
+  <details class="how"><summary>Come si calcola il target</summary><p class="note">Con età diverse, lo stesso numero di battiti vuol dire fatica diversa. Il target di ogni giocatore viene calcolato sulla sua frequenza massima stimata (FC max = 208 − 0,7 × età), in base al grado di intensità scelto. Il grado della settimana lo imposti nel microciclo (Settimana → Modifica settimana); l'età viene dalla data di nascita (Modifica giocatore).</p></details>
+  <div style="max-width:320px"><label for="gR">Grado di intensità da mostrare</label><select id="gR">${GK.map(k=>`<option value="${k}"${k===g?' selected':''}>${esc(gName(k))}</option>`).join('')}</select></div>
+  <p class="sm mut" style="margin:10px 0 0">${l.length} giocatori · scorri le schede di lato</p>
+  <div class="pcar">${l.map(p=>{const e=ageOf(p),hm=e?Math.round(208-.7*e):0;return `<article class="pcard">
+    <div class="ph"><b class="pn">${esc(p.numero||'–')}</b><div class="sp"><h3>${esc(p.nome)}</h3><span class="mut sm">${esc(RUOLI[p.ruolo]||p.ruolo||'Ruolo non indicato')}${p.completo?' · '+esc(p.completo):''}</span></div></div>
+    <div class="tgt">${hm?`<span class="sm">Target ${esc(gName(g))}</span><b class="num">${Math.round(hm*G.lo)}–${Math.round(hm*G.hi)}</b><span class="sm">battiti al minuto</span>`:'<span class="sm">Target non calcolabile</span><b style="font-size:16px">Manca la data di nascita</b>'}</div>
+    <div class="kv"><div><span>Età</span><b>${e||'—'}</b></div><div><span>FC max stimata</span><b>${hm||'—'}</b></div></div>
+    ${p.focus?`<p class="sm" style="margin:8px 0 0"><b>Focus:</b> ${esc(p.focus)}</p>`:''}
+    ${canWrite?`<button data-pl="${esc(p.id)}" style="margin-top:10px;width:100%">Modifica giocatore</button>`:''}</article>`}).join('')}</div>
   ${l.length?'':'<p class="mut">Nessun giocatore in rosa.</p>'}</section>${vPres(l)}`}
 function vPres(l){const td=new Date().toISOString().slice(0,10),sd=S.sed.filter(x=>x.data&&x.data<=td);if(!sd.length||!l.length)return '';
   const al=sd.filter(x=>(x.tipo||'all')==='all'),pa=sd.filter(x=>x.tipo&&x.tipo!=='all'),mesi=[...new Set(al.map(x=>x.data.slice(0,7)))].sort();
@@ -796,7 +809,7 @@ function editSes(x,microId){soft=false;pn.dataset.key='';
     else{const c=es.colonna==='prep'?'prep':'tec';rows.push({min:es.min||'',fase:es.fase||'Altro',chi:c,turno:freeT(c),prep:'',tec:'',[c+'Es']:es.id})}
     target=null;$('#lib').innerHTML='';drawRows();toast('Aggiunto: '+es.nome)});
   ov.classList.add('on');drawRows();$('#fNo').onclick=close;
-  let conv=[...(x.convocati||[])].filter(id=>S.rosa.some(p=>p.id===id));const forms=[0,1].map(k=>({...((x.formazioni||[])[k]||{})}));const POS=[['p1','P1'],['p2','P2'],['p3','P3'],['p4','P4'],['p5','P5'],['p6','P6'],['lib','Libero']];
+  const absM=x.assenti||[];let conv=[...(x.convocati||[])].filter(id=>S.rosa.some(p=>p.id===id)&&!absM.includes(id));const forms=[0,1].map(k=>({...((x.formazioni||[])[k]||{})}));const POS=[['p1','P1'],['p2','P2'],['p3','P3'],['p4','P4'],['p5','P5'],['p6','P6'],['lib','Libero']];
   const rosaS=()=>[...S.rosa].sort((a,b)=>(+a.numero||0)-(+b.numero||0));
   let showF=false;$('#sesTipo').onclick=()=>{showF=true;drawM()};$('#f_data').addEventListener('change',()=>drawM());
   const fx=()=>Object.values(window.__CALP||{}).find(c=>c.data===$('#f_data').value);
@@ -806,8 +819,8 @@ function editSes(x,microId){soft=false;pn.dataset.key='';
    if(mt&&c){const t=c.inCasa?'casa':'fuori';if($('#f_tipo').value!==t)$('#f_tipo').value=t}
    const mb=$('#matchBox');if(!mt){mb.innerHTML='';return}
    const pool=rosaS().filter(p=>!conv.length||conv.includes(p.id));
-   mb.innerHTML=`<h3 style="margin-top:16px">Convocati <span class="mut sm">(${conv.length})</span></h3><p class="note" style="margin:2px 0 8px">Tocca i nomi. I ragazzi li vedono nell'app il giorno della partita.</p>
-   <div class="convs">${rosaS().map(p=>`<button type="button" class="chip${conv.includes(p.id)?' on':''}" data-cv="${esc(p.id)}">${esc(p.numero||'')} ${esc(p.nome)}</button>`).join('')}</div>
+   mb.innerHTML=`<h3 style="margin-top:16px">Convocati <span class="mut sm">(${conv.length})</span></h3><p class="note" style="margin:2px 0 8px">Tocca i nomi. I ragazzi li vedono nell'app il giorno della partita.${absM.length?`<br><b>Assenti, non convocabili:</b> ${esc(plNames(absM).join(', '))}`:''}</p>
+   <div class="convs">${rosaS().filter(p=>!absM.includes(p.id)).map(p=>`<button type="button" class="chip${conv.includes(p.id)?' on':''}" data-cv="${esc(p.id)}">${esc(p.numero||'')} ${esc(p.nome)}</button>`).join('')}</div>
    ${forms.map((f,k)=>`<h3 style="margin-top:16px">Formazione ${k+1} <span class="mut sm">· solo per te</span></h3><div class="hcourt"><div class="net">RETE</div>${['p4','p3','p2','p5','p6','p1'].map(c=>`<label class="pz"><span>${c.slice(1)}</span><select data-fm="${k}|${c}"><option value="">—</option>${pool.map(p=>`<option value="${esc(p.id)}"${f[c]===p.id?' selected':''}>${esc(p.numero||'')} ${esc(String(p.nome||'').trim().split(/\s+/).pop())}</option>`).join('')}</select></label>`).join('')}</div>
    <label class="libx"><span>Libero</span><select data-fm="${k}|lib"><option value="">—</option>${pool.map(p=>`<option value="${esc(p.id)}"${f.lib===p.id?' selected':''}>${esc(p.numero||'')} ${esc(p.nome)}</option>`).join('')}</select></label><textarea data-fm="${k}|nota" placeholder="Note: rotazione di partenza, cambi previsti…" style="margin-top:6px">${esc(f.nota||'')}</textarea>`).join('')}`};
   $('#matchBox').addEventListener('click',e=>{const b=e.target.closest('[data-cv]');if(!b)return;const id=b.dataset.cv;conv=conv.includes(id)?conv.filter(z=>z!==id):[...conv,id];drawM()});
