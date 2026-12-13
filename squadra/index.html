@@ -61,7 +61,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:8px 0 2px}
 .calg{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}.calg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
 .tile{background:var(--soft);border-radius:12px;padding:12px}.tile .num{font-size:34px;color:var(--org)}.tile span{display:block;font-size:14px;color:var(--mut)}
-.court{margin:12px 0}.court svg{width:100%;height:auto;display:block;border-radius:10px}
+.court{margin:12px 0}.court svg{width:100%;height:auto;display:block;border-radius:10px}.foto{margin:12px 0}.foto img{width:100%;max-height:420px;object-fit:contain;background:#f2f4f7;display:block;border-radius:10px}
 .desc{white-space:pre-wrap}
 #ov{position:fixed;inset:0;background:rgba(5,12,24,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 10px;overflow-y:auto;z-index:9}#ov.on{display:flex}
 .panel{background:var(--bg);color:var(--ink);border-radius:16px;width:min(720px,100%);padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -332,7 +332,7 @@ function vScheda(){if(S.owner)return vOwner();
 async function setAbb(uid,v){const d=S.pres.find(x=>x.id===uid);if(!d)return;try{if(v==='ok')await db.doc('sq_abbinamenti/'+uid).set({pid:d.pid,ok:true,at:new Date().toISOString()});else await db.doc('sq_abbinamenti/'+uid).delete();toast(v==='ok'?'Confermato':'Accesso revocato')}catch(e){toast('Non è stato possibile salvare')}}
 function detCell(sid,i,sd){const s=S.sed.find(x=>x.id===sid),r=s?normRows(s.righe)[i]:null;if(!r)return;const es=esById(r[sd+'Es']),d=cellDraw(r,sd),desc=es?es.descrizione:r[sd],note=es?r[sd]:'';
   $('#pn').innerHTML=`<h2>${esc(cellT(r,sd)||'Esercizio')}</h2><div class="row" style="gap:6px;margin:8px 0">${r.fase?`<span class="chip">${esc(r.fase)}</span>`:''}${r.min?`<span class="chip">${esc(r.min)}'</span>`:''}<span class="chip">${sd==='prep'?'Atletico · '+esc(P()):'Tecnico · '+esc(A())}</span></div>
-  ${hasDraw(d)?`<div class="court">${courtSvg(d.items)}</div>`:''}<p class="desc">${desc?esc(desc):'<span class="mut">Lo spiegheremo in palestra.</span>'}</p>${note?`<div class="warn"><b>Per questa seduta:</b> ${esc(note)}</div>`:''}<div class="row" style="margin-top:14px"><span class="sp"></span><button id="cx">Chiudi</button></div>`;
+  ${es&&typeof es.foto==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(es.foto)?`<div class="foto"><img src="${esc(es.foto)}" alt="Immagine dell'esercizio"></div>`:''}${hasDraw(d)?`<div class="court">${courtSvg(d.items)}</div>`:''}<p class="desc">${desc?esc(desc):'<span class="mut">Lo spiegheremo in palestra.</span>'}</p>${note?`<div class="warn"><b>Per questa seduta:</b> ${esc(note)}</div>`:''}<div class="row" style="margin-top:14px"><span class="sp"></span><button id="cx">Chiudi</button></div>`;
   $('#ov').classList.add('on');$('#cx').onclick=()=>$('#ov').classList.remove('on')}
 function render(){
   const v=['settimana','mese','partite','scheda'].includes(location.hash.slice(1))?location.hash.slice(1):'settimana';

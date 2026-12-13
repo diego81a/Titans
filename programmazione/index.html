@@ -80,7 +80,7 @@ td.n{text-align:right;white-space:nowrap;font-weight:600}
 .lk{background:none;border:0;padding:4px 0;min-height:36px;text-align:left;font:600 15px Barlow;color:var(--ink);text-decoration:underline;text-decoration-color:var(--org);text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer;border-radius:4px}
 .ic{display:inline-block;width:18px;height:11px;margin-left:7px;vertical-align:middle;background:#e98a3c linear-gradient(90deg,transparent 8px,#fff 8px,#fff 10px,transparent 10px);border:1px solid #2f5f9e;border-radius:2px}
 .court{margin:12px 0}.court svg,.thumb svg{width:100%;height:auto;display:block;border-radius:10px}.court svg{touch-action:none}
-.thumb{margin:10px 0 4px}
+.thumb{margin:10px 0 4px}.foto{margin:12px 0}.foto img{width:100%;max-height:420px;object-fit:contain;background:#f2f4f7;display:block;border-radius:10px}.thumb.foto img{max-height:180px}
 .tools{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.tools button{padding:0 12px}
 button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 .cell{display:flex;flex-direction:column;gap:6px}
@@ -214,7 +214,7 @@ async function publisher(){
    Object.entries(src.sedute||{}).forEach(([id,s])=>{
      const righe=(s.righe||[]).map(r=>{const o=pick(r,RK);['prep','tec'].forEach(sd=>{if(personale(o[sd])){if(!o[sd+'T']&&!o[sd+'Es'])o[sd+'T']=r.fase||'Esercizio';o[sd]=''}if(personale(o[sd+'T']))o[sd+'T']=r.fase||'Esercizio'});if(o.prepEs)used.add(o.prepEs);if(o.tecEs)used.add(o.tecEs);return o});
      want.sq_sedute[id]={...pick(s,['microId','data','tipo','durata']),gruppi:s.gruppi||{A:[],B:[]},righe}});
-   Object.entries(src.esercizi||{}).forEach(([id,e])=>{if(used.has(id))want.sq_esercizi[id]=pick(e,['nome','fase','colonna','min','descrizione','disegno'])});
+   Object.entries(src.esercizi||{}).forEach(([id,e])=>{if(used.has(id))want.sq_esercizi[id]=pick(e,['nome','fase','colonna','min','descrizione','disegno','foto'])});
    Object.entries(src.temi||{}).forEach(([id,e])=>want.sq_temi[id]=pick(e,['nome','chiave','obiettivo','comportamento']));
    const rosa=src.rosa||{};Object.entries(rosa).forEach(([id,p])=>want.sq_rosa[id]=pick(p,['nome','numero','ruolo']));
    // partite di squadra dallo scout
@@ -545,7 +545,7 @@ function vEsercizi(){
   const l=S.es.filter(e=>(!fEs||e.fase===fEs)&&(!qEs||((e.nome||'')+' '+(e.descrizione||'')).toLowerCase().includes(qEs.toLowerCase()))).sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
   return `<section><div class="row"><h2 class="sp">Libreria esercitazioni</h2>${canWrite?'<button class="pri" data-a="newes">+ Esercizio</button>':''}</div>
   <div class="f2" style="margin-top:10px"><div><label for="qE">Cerca</label><input id="qE" value="${esc(qEs)}" placeholder="Nome o descrizione"></div><div><label for="fE">Fase</label><select id="fE"><option value="">Tutte</option>${FASI.map(f=>`<option${f===fEs?' selected':''}>${f}</option>`).join('')}</select></div></div>
-  <div class="grid" style="margin-top:16px">${l.length?l.map(e=>`<div class="card"><div class="row"><h3 class="sp"><button class="lk" style="font:700 21px 'Barlow Condensed'" data-eso="${esc(e.id)}">${esc(e.nome)}</button></h3>${canWrite?`<button data-es="${esc(e.id)}">Modifica</button>`:''}</div>${hasDraw(e.disegno)?`<div class="thumb">${courtSvg(e.disegno.items)}</div>`:''}
+  <div class="grid" style="margin-top:16px">${l.length?l.map(e=>`<div class="card"><div class="row"><h3 class="sp"><button class="lk" style="font:700 21px 'Barlow Condensed'" data-eso="${esc(e.id)}">${esc(e.nome)}</button></h3>${canWrite?`<button data-es="${esc(e.id)}">Modifica</button>`:''}</div>${hasDraw(e.disegno)?`<div class="thumb">${courtSvg(e.disegno.items)}</div>`:fotoHtml(e.foto,'thumb')}
   <div class="row" style="gap:6px;margin:8px 0"><span class="chip">${esc(e.fase||'Altro')}</span><span class="chip">${e.colonna==='prep'?esc(S.cfg.prep||'Preparatore'):'Tecnico'}</span>${e.min?`<span class="chip">${esc(e.min)}'</span>`:''}${e.grado?gChip(e.grado):''}${e.salti?`<span class="chip">Salti ${esc(e.salti)}</span>`:''}</div>
   <p style="margin:0">${e.descrizione?esc(e.descrizione):'<span class="mut">Descrizione da completare</span>'}</p>${by(e)}</div>`).join(''):'<p class="mut">Nessun esercizio trovato.</p>'}</div></section>`}
 
@@ -585,6 +585,15 @@ const inp=(f,v)=>{const id='f_'+f.k,val=v??'';
   return `<label for="${id}">${f.l}</label><input id="${id}" type="${f.t||'text'}" value="${esc(val)}">`};
 function delBtn(onDel){return onDel?'<button class="dan" id="fDel">Elimina</button>':''}
 function wireDel(onDel){const b=$('#fDel');if(!b)return;b.onclick=async()=>{if(b.dataset.c){b.disabled=true;await onDel();close()}else{b.dataset.c=1;b.textContent='Conferma eliminazione'}}}
+const okFoto=f=>typeof f==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(f);
+const fotoHtml=(f,cls)=>okFoto(f)?`<div class="foto${cls?' '+cls:''}"><img src="${esc(f)}" alt="Immagine dell'esercizio"></div>`:'';
+function pickFoto(){return new Promise((res,rej)=>{const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.style.display='none';document.body.appendChild(inp);
+  inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return res(null);const rd=new FileReader();rd.onerror=()=>rej(new Error('lettura'));
+    rd.onload=()=>{const im=new Image();im.onerror=()=>rej(new Error('formato'));im.onload=()=>{let side=1200,q=.78,out='';
+      for(let k=0;k<6;k++){const sc=Math.min(1,side/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));
+        const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<450000)break;side=Math.round(side*.8);q=Math.max(.55,q-.06)}
+      out.length<900000?res(out):rej(new Error('troppo grande'))};im.src=rd.result};rd.readAsDataURL(f)};inp.click()})}
+async function chooseFoto(){try{return await pickFoto()}catch(e){toast('Immagine non caricata: prova con una foto JPG o PNG');return null}}
 function form(title,fields,data,onSave,onDel){soft=false;pn.dataset.key='';
   pn.innerHTML=`<h2>${esc(title)}</h2><div class="f2">${fields.filter(f=>f.t!=='area').map(f=>`<div>${inp(f,data[f.k])}</div>`).join('')}</div>${fields.filter(f=>f.t==='area').map(f=>inp(f,data[f.k])).join('')}
   <div class="row" style="margin-top:18px">${delBtn(onDel)}<span class="sp"></span><button id="fNo">Annulla</button><button class="pri" id="fOk">Salva</button></div>`;
@@ -634,11 +643,14 @@ function editMicro(x){
   x.id?async()=>{for(const s of sedOf(x.id))await del('sedute',s.id);await del('micro',x.id);cur=null}:null);
   const dp=$('#f_dup');if(dp)dp.addEventListener('change',()=>{const s=S.micro.find(z=>z.id===dp.value);if(!s)return;
     for(const k of ['mesoId','grado','target','obiettivo','mentale','note']){const el=$('#f_'+k);if(el)el.value=s[k]||''}})}
-function editEs(x){x=x||{};form(x.id?'Modifica esercizio':'Nuovo esercizio',[{k:'nome',l:'Nome',req:1},{k:'fase',l:'Fase',t:'select',o:FASI.map(f=>[f,f])},{k:'colonna',l:'Chi lo conduce',t:'select',o:[['tec','Tecnico'],['prep',S.cfg.prep||'Preparatore']]},{k:'min',l:'Minuti',t:'number'},{k:'grado',l:'Intensità',t:'select',o:gOpts('—')},{k:'salti',l:'Volume salti',t:'select',o:[['','—'],['bassi','Bassi'],['medi','Medi'],['alti','Alti']]},{k:'descrizione',l:'Descrizione, regole, varianti',t:'area'}],
-  {fase:'Sintetico',colonna:'tec',...x},o=>save('esercizi',x.id,{...strip(x),...o}).then(id=>{if(id===null)return false;
+function editEs(x){x=x||{};let foto=okFoto(x.foto)?x.foto:null;form(x.id?'Modifica esercizio':'Nuovo esercizio',[{k:'nome',l:'Nome',req:1},{k:'fase',l:'Fase',t:'select',o:FASI.map(f=>[f,f])},{k:'colonna',l:'Chi lo conduce',t:'select',o:[['tec','Tecnico'],['prep',S.cfg.prep||'Preparatore']]},{k:'min',l:'Minuti',t:'number'},{k:'grado',l:'Intensità',t:'select',o:gOpts('—')},{k:'salti',l:'Volume salti',t:'select',o:[['','—'],['bassi','Bassi'],['medi','Medi'],['alti','Alti']]},{k:'descrizione',l:'Descrizione, regole, varianti',t:'area'}],
+  {fase:'Sintetico',colonna:'tec',...x},o=>save('esercizi',x.id,{...strip(x),...o,foto}).then(id=>{if(id===null)return false;
     if(!hasDraw(x.disegno)&&autoOk(o.fase,o.descrizione)&&!tried.has('e|'+id)){tried.add('e|'+id);toast('Sto disegnando l’esercizio…');
       genDraw(o.nome,o.fase,o.descrizione).then(d=>save('esercizi',id,{...strip(esById(id)||{...x,...o}),disegno:d})).then(r=>{if(r!==null)toast('Disegno creato: '+o.nome)}).catch(e=>toast(genErr(e)))}
-    return true}),x.id?()=>del('esercizi',x.id):null)}
+    return true}),x.id?()=>del('esercizi',x.id):null);
+  const box=document.createElement('div');box.id='fotoBox';pn.querySelector('.row:last-child').before(box);
+  const drawF=()=>{box.innerHTML=`<label>Immagine dell'esercizio</label>${fotoHtml(foto,'thumb')}<div class="row" style="gap:8px;margin-top:6px"><button type="button" id="fAdd">${foto?'Cambia immagine':'+ Aggiungi immagine'}</button>${foto?'<button type="button" id="fDel">Togli immagine</button>':''}</div>`;
+    $('#fAdd').onclick=async()=>{const f=await chooseFoto();if(f){foto=f;drawF()}};if(foto)$('#fDel').onclick=()=>{foto=null;drawF()}};drawF()}
 function editPl(x){x=x||{};form(x.id?'Modifica giocatore':'Nuovo giocatore',[{k:'nome',l:'Nome in squadra',req:1},{k:'completo',l:'Cognome e nome'},{k:'numero',l:'Numero',t:'number'},{k:'ruolo',l:'Ruolo',t:'select',o:Object.entries(RUOLI)},{k:'nascita',l:'Data di nascita',t:'date'},{k:'focus',l:'Focus (lo vede solo lui nell’app squadra)',t:'area'}],{ruolo:'S',...x},o=>save('rosa',x.id,{...strip(x),...o}).then(r=>r!==null),x.id?()=>del('rosa',x.id):null)}
 
 function editSes(x,microId){soft=false;pn.dataset.key='';
@@ -757,7 +769,7 @@ async function autoRun(key,title,fase,desc,saveFn,reopen){const box=$('#autoBox'
   catch(e){const b=$('#autoBox');if(b&&pn.dataset.key===key)b.innerHTML=`<p class="note">${esc(genErr(e))}. Puoi disegnarlo a mano.</p>`}}
 function renderDet(o){
   pn.innerHTML=`<h2>${esc(o.title)}</h2><div class="row" style="gap:6px;margin:8px 0">${o.chips}</div>
-  ${hasDraw(o.draw)?`<div class="court">${courtSvg(o.draw.items)}</div>`:'<div id="autoBox"></div>'}
+  ${fotoHtml(o.foto)}${hasDraw(o.draw)?`<div class="court">${courtSvg(o.draw.items)}</div>`:'<div id="autoBox"></div>'}
   <p class="desc">${o.desc?esc(o.desc):'<span class="mut">Spiegazione da completare.</span>'}</p>
   ${o.note?`<div class="warn ok"><b>Per questa seduta:</b> ${esc(o.note)}</div>`:''}${o.src?`<p class="note">${esc(o.src)}</p>`:''}
   <div class="row" style="margin-top:16px">${o.btns||''}<span class="sp"></span><button id="fNo">Chiudi</button></div>`;
@@ -769,24 +781,25 @@ function detCell(sid,i,sd){
   const chips=[r.fase?`<span class="chip">${esc(r.fase)}</span>`:'',plNames(r.gioc).length?`<span class="chip">Solo: ${esc(plNames(r.gioc).join(', '))}</span>`:'',r.min?`<span class="chip">${esc(r.min)}'</span>`:'',`<span class="chip">${sd==='prep'?esc(P):'Tecnico'}</span>`,es?.grado?gChip(es.grado):'',es?.salti?`<span class="chip">Salti ${esc(es.salti)}</span>`:''].join('');
   const desc=es?es.descrizione:r[sd],fase=es?es.fase:r.fase,key=es?'e|'+es.id:`c|${sid}|${i}|${sd}`;
   const saveD=async d=>es?(await save('esercizi',es.id,{...strip(esById(es.id)||es),disegno:d}))!==null:await patchRow(sid,i,{[sd+'D']:d});
-  renderDet({key,title,chips,draw,desc,note:es?r[sd]:'',src:es?'Esercizio della libreria: spiegazione e disegno valgono in tutte le sedute in cui è usato.':'',
-    btns:canWrite?`<button class="pri" id="dDr">${hasDraw(draw)?'Modifica disegno':'Disegna'}</button>${es?'<button id="dEd">Modifica spiegazione</button>':'<button id="dLb">Salva in libreria</button>'}`:''});
+  renderDet({key,title,chips,draw,desc,foto:es?.foto,note:es?r[sd]:'',src:es?'Esercizio della libreria: spiegazione e disegno valgono in tutte le sedute in cui è usato.':'',
+    btns:canWrite?`<button class="pri" id="dDr">${hasDraw(draw)?'Modifica disegno':'Disegna'}</button>${es?`<button id="dFo">${okFoto(es.foto)?'Cambia immagine':'Aggiungi immagine'}</button><button id="dEd">Modifica spiegazione</button>`:'<button id="dLb">Salva in libreria</button>'}`:''});
   if(!canWrite)return;
   const back=()=>detCell(sid,i,sd);
   if(!hasDraw(draw)&&autoOk(fase,desc)&&!tried.has(key)){tried.add(key);autoRun(key,title,fase,desc,saveD,back)}
   $('#dDr').onclick=()=>drawEditor(draw,title,saveD,back,SAMPLE&&desc?()=>genDraw(title,fase,desc):null);
-  if(es)$('#dEd').onclick=()=>editEs(esById(es.id)||es);
+  if(es){$('#dEd').onclick=()=>editEs(esById(es.id)||es);$('#dFo').onclick=()=>setFoto(es.id,back)}
   else $('#dLb').onclick=async()=>{$('#dLb').disabled=true;const id=await save('esercizi',null,{nome:title,fase:r.fase||'Altro',colonna:sd,min:r.min||'',grado:'',salti:'',descrizione:r[sd]||'',disegno:hasDraw(r[sd+'D'])?r[sd+'D']:null});if(id===null)return;
     await patchRow(sid,i,{[sd+'Es']:id,[sd]:'',[sd+'T']:'',[sd+'D']:null});toast('Salvato nella libreria');setTimeout(back,300)}}
 function detEs(id){
   const es=esById(id);if(!es)return close();const P=S.cfg.prep||'Preparatore';
   const chips=[`<span class="chip">${esc(es.fase||'Altro')}</span>`,es.min?`<span class="chip">${esc(es.min)}'</span>`:'',`<span class="chip">${es.colonna==='prep'?esc(P):'Tecnico'}</span>`,es.grado?gChip(es.grado):'',es.salti?`<span class="chip">Salti ${esc(es.salti)}</span>`:''].join('');
   const key='e|'+id,saveD=async d=>(await save('esercizi',id,{...strip(esById(id)||es),disegno:d}))!==null;
-  renderDet({key,title:es.nome,chips,draw:es.disegno,desc:es.descrizione,btns:canWrite?`<button class="pri" id="dDr">${hasDraw(es.disegno)?'Modifica disegno':'Disegna'}</button><button id="dEd">Modifica spiegazione</button>`:''});
+  renderDet({key,title:es.nome,chips,draw:es.disegno,desc:es.descrizione,foto:es.foto,btns:canWrite?`<button class="pri" id="dDr">${hasDraw(es.disegno)?'Modifica disegno':'Disegna'}</button><button id="dFo">${okFoto(es.foto)?'Cambia immagine':'Aggiungi immagine'}</button><button id="dEd">Modifica spiegazione</button>`:''});
   if(!canWrite)return;
   if(!hasDraw(es.disegno)&&autoOk(es.fase,es.descrizione)&&!tried.has(key)){tried.add(key);autoRun(key,es.nome,es.fase,es.descrizione,saveD,()=>detEs(id))}
   $('#dDr').onclick=()=>drawEditor(es.disegno,es.nome,saveD,()=>detEs(id),SAMPLE&&es.descrizione?()=>genDraw(es.nome,es.fase,es.descrizione):null);
-  $('#dEd').onclick=()=>editEs(esById(id)||es)}
+  $('#dEd').onclick=()=>editEs(esById(id)||es);$('#dFo').onclick=()=>setFoto(id,()=>detEs(id))}
+async function setFoto(id,back){const f=await chooseFoto();if(!f)return;const e=esById(id);if(!e)return;toast('Carico l’immagine…');if(await save('esercizi',id,{...strip(e),foto:f})!==null){toast('Immagine salvata');setTimeout(back,300)}}
 function drawEditor(init,title,onSave,back,gen){pn.dataset.key='';
   let items=JSON.parse(JSON.stringify(init?.items||[])),tool='p',team='A',pend=null,drag=-1,start=null;const hist=[];soft=false;
   const TL=[['p','Giocatore'],['k','Allenatore'],['b','Pallone'],['c','Cono'],['m','Spostamento'],['v','Traiettoria palla'],['mv','Sposta'],['er','Gomma']];
