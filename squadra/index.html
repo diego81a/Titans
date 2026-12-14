@@ -260,7 +260,7 @@ function chooseMe(then){if(locked()){toast('Il tuo nome è confermato. Per cambi
   ov.classList.add('on');$('#cx').onclick=()=>ov.classList.remove('on');
   pn.querySelectorAll('[data-me]').forEach(b=>b.onclick=async()=>{const d=myDoc()||{};try{await db.doc('sq_presenze/'+me).set({pid:b.dataset.me,risposte:d.risposte||{},at:new Date().toISOString()});ov.classList.remove('on');toast('Ciao '+pName(b.dataset.me)+'!');if(then)setTimeout(then,200)}catch(e){canWrite=false;ov.classList.remove('on');render();toast('Non è stato possibile salvare: riprova tra poco')}})}
 
-const frase=m=>{const L=S.frasi||[];if(!L.length||!m?.inizio)return null;let w=Math.round((D(m.inizio)-D('2026-01-05'))/6048e5);const SW={49:50,50:49};if(SW[w]!=null)w=SW[w];return L[((w%L.length)+L.length)%L.length]};
+const frase=m=>{const L=S.frasi||[];if(!L.length||!m?.inizio)return null;let w=Math.round((D(m.inizio)-D('2026-01-05'))/6048e5);if(m.inizio>='2027-01-04')w-=2;const SW={49:50,50:49};if(SW[w]!=null)w=SW[w];return L[((w%L.length)+L.length)%L.length]};
 const quote=f=>f&&f.t?`<blockquote class="quote">«${esc(f.t)}»</blockquote>`:'';
 /* viste */
 const cellBtn=(s,r,i,sd)=>cellHas(r,sd)?`<button class="lk" data-det="${esc(s.id)}|${i}|${sd}">${esc(cellT(r,sd)||'Esercizio')}${hasDraw(cellDraw(r,sd))?'<span class="ic" title="Con disegno"></span>':''}</button>`:'';
