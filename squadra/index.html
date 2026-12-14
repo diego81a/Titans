@@ -389,7 +389,7 @@ function sChart(ms,f,n){const run=[0,0,0,0,0,0],pts=[];ms.forEach(m=>{const c=m.
   return `<div class="sch"><div class="row"><b class="sp">${n}</b><span class="lg"><i style="background:var(--cP)"></i>Positività</span><span class="lg"><i style="background:var(--cE)"></i>Efficienza</span></div>
   <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(n)}: positività ${lp.pos}%, efficienza ${lp.eff}% dopo ${pts.length} partite">${grid}${line('pos','var(--cP)')}${line('eff','var(--cE)')}<text x="${W-R+6}" y="${ly1+4+gap[0]}" font-size="11" font-weight="700" fill="var(--ink)">${lp.pos}%</text><text x="${W-R+6}" y="${ly2+4+gap[1]}" font-size="11" font-weight="700" fill="var(--ink)">${lp.eff}%</text>${xl}</svg></div>`}
 /* notifiche */
-const VAPID='';
+const VAPID='BDbRefIsh50ZpjeYOkTQUWAQ8YAqz9r6nBKJ9hBnYng_bAnSMo9WFiTd1F1ucjZ9-4X9F51faLxjDzvKYsEZqqk';
 const lsG=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 function notifState(){if(!VAPID||!('serviceWorker' in navigator))return 'no';
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),sa=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
