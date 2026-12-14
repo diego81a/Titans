@@ -81,6 +81,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .sch{margin:14px 0 6px}.sch svg{display:block;margin-top:6px;overflow:visible}.lg{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mut);margin-left:10px}.lg i{display:inline-block;width:14px;height:3px;border-radius:2px}
 .ntf{margin-bottom:14px;border-color:var(--org)}
 .avv{margin-bottom:14px}.avv.nuovo{border-color:var(--org)}.avi{padding:8px 0;border-top:1px solid var(--line)}.avi:first-of-type{border-top:0}.avi p{margin:2px 0 0}.avi b,.avi .sm{display:block}.avi.nv b,.avi.nv p{font-weight:700}
+.ver{margin:24px 0 8px;text-align:center;font-size:12px;color:var(--mut)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="manifest" href="manifest.json">
@@ -411,7 +412,11 @@ async function enableNotif(){try{const r=await Notification.requestPermission();
 
 /* avvisi (notifiche ricevute) */
 S.avvisi=[];
-async function loadAvvisi(){try{const c=await caches.open('titans-avvisi');const r=await c.match('./__avvisi.json');let L=r?await r.json():[];
+async function pullShown(){try{if(!('serviceWorker' in navigator))return;const reg=await navigator.serviceWorker.getRegistration();if(!reg||!reg.getNotifications)return;const ns=await reg.getNotifications();if(!ns.length)return;
+  const c=await caches.open('titans-avvisi');const r=await c.match('./__avvisi.json');const L=r?await r.json():[];let ch=false;
+  ns.forEach(n=>{const k=(n.title||'')+'|'+(n.body||'');if(!L.some(x=>(x.t||'')+'|'+(x.b||'')===k&&Math.abs((x.at||0)-(n.timestamp||Date.now()))<864e5)){L.unshift({id:'n'+(n.timestamp||Date.now()),t:n.title||'',b:n.body||'',at:n.timestamp||Date.now()});ch=true}});
+  if(ch)await c.put('./__avvisi.json',new Response(JSON.stringify(L.slice(0,30)),{headers:{'Content-Type':'application/json'}}))}catch(e){}}
+async function loadAvvisi(){await pullShown();try{const c=await caches.open('titans-avvisi');const r=await c.match('./__avvisi.json');let L=r?await r.json():[];
   const seen=new Set(),out=[];L.forEach(x=>{const k=(x.t||'')+'|'+(x.b||'');if(x.dup&&L.some(y=>!y.dup&&(y.t||'')+'|'+(y.b||'')===k&&Math.abs((y.at||0)-(x.at||0))<36e5*24*3))return;if(seen.has(k+'|'+Math.round((x.at||0)/6e4)))return;seen.add(k+'|'+Math.round((x.at||0)/6e4));out.push(x)});
   S.avvisi=out.filter(x=>Date.now()-(x.at||0)<30*864e5)}catch(e){S.avvisi=[]}}
 async function addAvviso(t,b){try{const c=await caches.open('titans-avvisi');const r=await c.match('./__avvisi.json');const L=r?await r.json():[];L.unshift({id:'f'+Date.now(),t,b,at:Date.now()});await c.put('./__avvisi.json',new Response(JSON.stringify(L.slice(0,30)),{headers:{'Content-Type':'application/json'}}))}catch(e){}await loadAvvisi();render()}
@@ -445,7 +450,7 @@ function detCell(sid,i,sd){const s=S.sed.find(x=>x.id===sid),r=s?normRows(s.righ
   $('#pn').innerHTML=`<h2>${esc(cellT(r,sd)||'Esercizio')}</h2><div class="row" style="gap:6px;margin:8px 0">${r.fase?`<span class="chip">${esc(r.fase)}</span>`:''}${r.min?`<span class="chip">${esc(r.min)}'</span>`:''}<span class="chip">${sd==='prep'?'Atletico · '+esc(P()):'Tecnico · '+esc(A())}</span></div>
   ${es&&typeof es.foto==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(es.foto)?`<div class="foto"><img src="${esc(es.foto)}" alt="Immagine dell'esercizio"></div>`:''}${hasDraw(d)?`<div class="court">${courtSvg(d.items)}</div>`:''}<p class="desc">${desc?esc(desc):'<span class="mut">Lo spiegheremo in palestra.</span>'}</p>${note?`<div class="warn"><b>Per questa seduta:</b> ${esc(note)}</div>`:''}<div class="row" style="margin-top:14px"><span class="sp"></span><button id="cx">Chiudi</button></div>`;
   $('#ov').classList.add('on');$('#cx').onclick=()=>$('#ov').classList.remove('on')}
-function render(){if(!S.pv){render0();try{notifCard()}catch(e){}try{avvisiCard()}catch(e){}return}
+function render(){if(!S.pv){render0();try{notifCard()}catch(e){}try{avvisiCard()}catch(e){}try{$('#app').insertAdjacentHTML('beforeend','<p class="ver">Versione 14.12 · 14:35</p>')}catch(e){}return}
   const sv={owner:S.owner,scheda:S.scheda,focus:S.focus,abb:S.abb,me,confirmed:S.confirmed,pres:S.pres};
   S.owner=false;S.scheda=S.pv.scheda;S.focus=S.pv.focus;S.abb={ok:true,pid:S.pv.pid};S.confirmed=true;me=S.pv.uid||'__anteprima';
   if(!S.pres.some(d=>d.id===me))S.pres=[...S.pres,{id:me,pid:S.pv.pid,risposte:{}}];
