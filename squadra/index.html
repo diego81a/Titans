@@ -216,7 +216,7 @@ function normRows(rr){rr=rr||[];if(rr.every(r=>+r.turno>0&&(r.chi==='prep'||r.ch
     grp=grp||{p:[],t:[]};if(c==='par'||c==='prep')grp.p.push(pick(r,'prep'));if(c==='par'||c==='tec')grp.t.push(pick(r,'tec'))});
   flush();return out}
 function turni(rr){const R=normRows(rr),m=new Map();R.forEach((r,i)=>{const t=+r.turno||1;if(!m.has(t))m.set(t,{n:t,prep:[],tec:[]});m.get(t)[r.chi==='prep'?'prep':'tec'].push({r,i,sd:r.chi==='prep'?'prep':'tec'})});
-  const a=[...m.values()],sm=x=>x.reduce((s,o)=>s+(+o.r.min||0),0);a.forEach(t=>{t.min=Math.max(sm(t.prep),sm(t.tec));t.brief=t.tec.some(o=>o.r.fase==='Briefing')});
+  const a=[...m.values()],sm=x=>{const g=x.filter(o=>(o.r.gioc||[]).length),n=x.filter(o=>!(o.r.gioc||[]).length).reduce((s,o)=>s+(+o.r.min||0),0);if(!g.length)return n;const P=new Set(g.flatMap(o=>o.r.gioc));let mx=0;P.forEach(p=>{mx=Math.max(mx,g.filter(o=>o.r.gioc.includes(p)).reduce((s,o)=>s+(+o.r.min||0),0))});return n+mx};a.forEach(t=>{t.min=Math.max(sm(t.prep),sm(t.tec));t.brief=t.tec.some(o=>o.r.fase==='Briefing')});
   return a.sort((x,y)=>(y.brief-x.brief)||(x.n-y.n))}
 function sugg(T){const out=[],P=a=>a&&a[1]?Math.round(a[0]/a[1]*100):null,{B,R:Rc,A,E,D}=T;
   if(B&&B[0]>=10){const ep=Math.round(B[3]/B[0]*100);
@@ -293,6 +293,7 @@ function vSettimana(){
     <div class="row"><h3 class="sp">${esc(TIPI[s.tipo]||'Seduta')}</h3>${s.tipo==='all'?gChip(s.grado||m.grado):''}</div>
     ${s.note?`<p style="margin:4px 0">${esc(s.note)}</p>`:''}
     ${s.tipo!=='riposo'?quote(fq):''}
+    ${+s.briefMin?`<p class="sm" style="margin:6px 0 0"><span class="tag tec">BRIEF</span> Briefing pre-allenamento · ${+s.briefMin}'</p>`:''}
     ${presBox(s)}
     ${['casa','fuori','partita'].includes(s.tipo)?mapsBtn(palOf(s)):''}
      ${['casa','fuori','partita'].includes(s.tipo)?((s.convocati||[]).length&&today>=s.data?`<div class="card" style="margin-top:8px;padding:10px 12px"><b>Convocati (${s.convocati.length})</b>${myPid()&&!S.owner?(s.convocati.includes(myPid())?' <span class="tag me">SEI CONVOCATO</span>':' <span class="sm mut">· questa volta non sei tra i convocati</span>'):''}<p class="sm" style="margin:4px 0 0">${esc(s.convocati.map(pName).filter(Boolean).join(', '))}</p></div>`:(s.data>=today?'<p class="sm mut" style="margin:6px 0">I convocati compaiono qui il giorno della partita.</p>':'')):''}
