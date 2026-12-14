@@ -137,8 +137,11 @@ const show=(msg,err)=>{if(!err&&INAPP)err='Sei dentro un’altra app (WhatsApp, 
 async function login(){const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
   try{await auth.signInWithPopup(p)}catch(e){const c=(e&&e.code)||'';if(/popup-closed|cancelled-popup/.test(c))show('Accedi per continuare.','');else show('Accedi per continuare.','<b>L’accesso con Google non si apre qui dentro.</b><br>Apri il link direttamente in <b>Safari</b> (o Chrome): se sei dentro WhatsApp/Instagram tocca la bussola o ⋯ in basso → <i>Apri in Safari</i>.<br><button type="button" id="gCopy" style="margin-top:8px">Copia il link</button>')}}
 let started=false;
+try{auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)}catch(e){}
+const LK='titans-login',DAYS30=30*864e5;
 auth.onAuthStateChanged(async u=>{
-  if(!u){show('Entra con il tuo account Google per vedere programma, partite e la tua scheda.');return}
+  if(!u){show('Entra con il tuo account Google per vedere programma, partite e la tua scheda.<br><span style="font-size:13px;opacity:.8">Lo fai una volta: poi l’app si apre da sola per 30 giorni.</span>');return}
+  try{const t=+localStorage.getItem(LK)||0;if(!t)localStorage.setItem(LK,String(Date.now()));else if(Date.now()-t>DAYS30){localStorage.removeItem(LK);await auth.signOut();show('Sono passati 30 giorni: accedi di nuovo con Google per continuare.');return}}catch(e){}
   try{await fs.doc('utenti/'+u.uid).set({name:u.displayName||'',email:u.email||''},{merge:true})}catch(e){}
   gate.remove();
   if(!started){started=true;resolveReady();
