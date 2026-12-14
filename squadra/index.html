@@ -407,27 +407,15 @@ function notifCard(){const st=notifState();if(st==='on'){ensureToken();return}
 function ntfLater(){lsS('ntf_later',String(Date.now()));render()}
 let tokOk=false;
 async function ensureToken(){if(tokOk||!VAPID)return;tokOk=true;try{const reg=await navigator.serviceWorker.ready;const m=firebase.messaging();const t=await m.getToken({vapidKey:VAPID,serviceWorkerRegistration:reg});if(t)lsS('ntf_tok',t);
-    m.onMessage(pl=>{const n=pl.notification||{};addAvviso(n.title||'',n.body||'');try{reg.showNotification(n.title||'Titans',{body:n.body||'',icon:'icon-192.png',badge:'icon-192.png'})}catch(e){toast((n.title||'Titans')+(n.body?': '+n.body:''))}})}catch(e){tokOk=false;console.warn('notifiche',e)}}
+    m.onMessage(pl=>{const n=pl.notification||{};try{reg.showNotification(n.title||'Titans',{body:n.body||'',icon:'icon-192.png',badge:'icon-192.png'})}catch(e){toast((n.title||'Titans')+(n.body?': '+n.body:''))}})}catch(e){tokOk=false;console.warn('notifiche',e)}}
 async function enableNotif(){try{const r=await Notification.requestPermission();if(r==='granted'){await ensureToken();toast(tokOk?'Notifiche attive ✓':'Notifiche attivate, ma la registrazione non è riuscita: riprova più tardi')}else toast('Notifiche non attivate')}catch(e){toast('Il telefono non permette le notifiche qui')}render()}
 
-/* avvisi (notifiche ricevute) */
-S.avvisi=[];
-async function pullShown(){try{if(!('serviceWorker' in navigator))return;const reg=await navigator.serviceWorker.getRegistration();if(!reg||!reg.getNotifications)return;const ns=await reg.getNotifications();if(!ns.length)return;
-  const c=await caches.open('titans-avvisi');const r=await c.match('./__avvisi.json');const L=r?await r.json():[];let ch=false;
-  ns.forEach(n=>{const k=(n.title||'')+'|'+(n.body||'');if(!L.some(x=>(x.t||'')+'|'+(x.b||'')===k&&Math.abs((x.at||0)-(n.timestamp||Date.now()))<864e5)){L.unshift({id:'n'+(n.timestamp||Date.now()),t:n.title||'',b:n.body||'',at:n.timestamp||Date.now()});ch=true}});
-  if(ch)await c.put('./__avvisi.json',new Response(JSON.stringify(L.slice(0,30)),{headers:{'Content-Type':'application/json'}}))}catch(e){}}
-async function loadAvvisi(){await pullShown();try{const c=await caches.open('titans-avvisi');const r=await c.match('./__avvisi.json');let L=r?await r.json():[];
-  const seen=new Set(),out=[];L.forEach(x=>{const k=(x.t||'')+'|'+(x.b||'');if(x.dup&&L.some(y=>!y.dup&&(y.t||'')+'|'+(y.b||'')===k&&Math.abs((y.at||0)-(x.at||0))<36e5*24*3))return;if(seen.has(k+'|'+Math.round((x.at||0)/6e4)))return;seen.add(k+'|'+Math.round((x.at||0)/6e4));out.push(x)});
-  S.avvisi=out.filter(x=>Date.now()-(x.at||0)<30*864e5)}catch(e){S.avvisi=[]}}
-async function addAvviso(t,b){try{const c=await caches.open('titans-avvisi');const r=await c.match('./__avvisi.json');const L=r?await r.json():[];L.unshift({id:'f'+Date.now(),t,b,at:Date.now()});await c.put('./__avvisi.json',new Response(JSON.stringify(L.slice(0,30)),{headers:{'Content-Type':'application/json'}}))}catch(e){}await loadAvvisi();render()}
-function avvisiCard(){if(!S.avvisi.length||(location.hash||'#settimana')!=='#settimana')return;const seenAt=+lsG('avv_seen')||0,nuovi=S.avvisi.filter(x=>(x.at||0)>seenAt).length;
-  const L=S.avvisi.slice(0,S.avvOpen?10:3),d=x=>{const t=new Date(x.at||0);return fmtS(iso(t))+' · '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')};
-  $('#app').insertAdjacentHTML('afterbegin',`<div class="card avv${nuovi?' nuovo':''}"><div class="row"><b class="sp">📣 Avvisi${nuovi?` <span class="tag me">${nuovi} ${nuovi===1?'nuovo':'nuovi'}</span>`:''}</b>${nuovi?'<button data-avv="ok">Letto</button>':''}</div>${L.map(x=>`<div class="avi${(x.at||0)>seenAt?' nv':''}"><span class="sm mut">${esc(d(x))}</span>${x.t&&x.t!=='Titans'?`<b>${esc(x.t)}</b>`:''}<p>${esc(x.b||x.t)}</p></div>`).join('')}${S.avvisi.length>3?`<button class="lk" data-avv="more">${S.avvOpen?'Mostra meno':'Vedi tutti ('+S.avvisi.length+')'}</button>`:''}</div>`)}
-if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.avvisi){loadAvvisi().then(()=>{if(e.data.open&&location.hash!=='#settimana')location.hash='settimana';render()})}})}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAvvisi().then(render)});
-window.addEventListener('pageshow',()=>{loadAvvisi().then(render)});window.addEventListener('focus',()=>{loadAvvisi().then(render)});
-if(location.hash==='#avvisi')history.replaceState(null,'','#settimana');
-loadAvvisi().then(()=>render());
+/* avvisi alla squadra (dal database, scritti dallo staff nella Programmazione) */
+const avAt=x=>Date.parse(x.at||'')||0;
+function avvisiCard(){if((location.hash||'#settimana')!=='#settimana')return;const A=(S.avvisi||[]).filter(x=>x.testo&&Date.now()-avAt(x)<30*864e5).sort((a,b)=>avAt(b)-avAt(a));if(!A.length)return;
+  const seenAt=+lsG('avv_seen')||0,nuovi=A.filter(x=>avAt(x)>seenAt).length,L=A.slice(0,S.avvOpen?20:3);
+  const d=x=>{const t=new Date(avAt(x));return fmtS(iso(t))+' · '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')};
+  $('#app').insertAdjacentHTML('afterbegin',`<div class="card avv${nuovi?' nuovo':''}"><div class="row"><b class="sp">📣 Avvisi${nuovi?` <span class="tag me">${nuovi} ${nuovi===1?'nuovo':'nuovi'}</span>`:''}</b>${nuovi?'<button data-avv="ok">Letto</button>':''}</div>${L.map(x=>`<div class="avi${avAt(x)>seenAt?' nv':''}"><span class="sm mut">${esc(d(x))}${x.da?' · '+esc(x.da):''}</span><p>${esc(x.testo)}</p></div>`).join('')}${A.length>3?`<button class="lk" data-avv="more">${S.avvOpen?'Mostra meno':'Vedi tutti ('+A.length+')'}</button>`:''}</div>`)}
 
 async function startPv(pid,uid){S.pv={pid,uid:uid||'',scheda:null,focus:''};toast('Preparo l’anteprima…');
   const once=c=>new Promise(r=>{let u=null,done=false;u=db.collection(c).onSnapshot(q=>{if(done)return;done=true;r(q.docs.map(d=>({...d.data(),id:d.id})));setTimeout(()=>{try{u&&u()}catch(e){}},0)},()=>r([]))});
@@ -451,7 +439,7 @@ function detCell(sid,i,sd){const s=S.sed.find(x=>x.id===sid),r=s?normRows(s.righ
   $('#pn').innerHTML=`<h2>${esc(cellT(r,sd)||'Esercizio')}</h2><div class="row" style="gap:6px;margin:8px 0">${r.fase?`<span class="chip">${esc(r.fase)}</span>`:''}${r.min?`<span class="chip">${esc(r.min)}'</span>`:''}<span class="chip">${sd==='prep'?'Atletico · '+esc(P()):'Tecnico · '+esc(A())}</span></div>
   ${es&&typeof es.foto==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(es.foto)?`<div class="foto"><img src="${esc(es.foto)}" alt="Immagine dell'esercizio"></div>`:''}${hasDraw(d)?`<div class="court">${courtSvg(d.items)}</div>`:''}<p class="desc">${desc?esc(desc):'<span class="mut">Lo spiegheremo in palestra.</span>'}</p>${note?`<div class="warn"><b>Per questa seduta:</b> ${esc(note)}</div>`:''}<div class="row" style="margin-top:14px"><span class="sp"></span><button id="cx">Chiudi</button></div>`;
   $('#ov').classList.add('on');$('#cx').onclick=()=>$('#ov').classList.remove('on')}
-function render(){if(!S.pv){render0();try{notifCard()}catch(e){}try{avvisiCard()}catch(e){}try{$('#app').insertAdjacentHTML('beforeend','<p class="ver">Versione 14.12 · 14:45</p>')}catch(e){}return}
+function render(){if(!S.pv){render0();try{notifCard()}catch(e){}try{avvisiCard()}catch(e){}try{$('#app').insertAdjacentHTML('beforeend','<p class="ver">Versione 14.12 · 15:00</p>')}catch(e){}return}
   const sv={owner:S.owner,scheda:S.scheda,focus:S.focus,abb:S.abb,me,confirmed:S.confirmed,pres:S.pres};
   S.owner=false;S.scheda=S.pv.scheda;S.focus=S.pv.focus;S.abb={ok:true,pid:S.pv.pid};S.confirmed=true;me=S.pv.uid||'__anteprima';
   if(!S.pres.some(d=>d.id===me))S.pres=[...S.pres,{id:me,pid:S.pv.pid,risposte:{}}];
@@ -485,7 +473,7 @@ window.addEventListener('hashchange',render);
   const startFull=()=>{if(full)return;full=true;
     const got=new Set(),N=9,done=()=>{if(got.size>=N){clearTimeout(timer);stale=false}};
     const sub=(k,c)=>db.collection(c).onSnapshot(q=>{S[k]=q.docs.map(d=>({...d.data(),id:d.id}));if(!q.metadata.fromCache){got.add(k);done()}render()},()=>{clearTimeout(timer);render()});
-    sub('meso','sq_meso');sub('micro','sq_micro');sub('sed','sq_sedute');sub('es','sq_esercizi');sub('temi','sq_temi');sub('pres','sq_presenze');sub('partite','sq_partite');sub('cal','sq_calendario');
+    sub('meso','sq_meso');sub('micro','sq_micro');sub('sed','sq_sedute');sub('es','sq_esercizi');sub('temi','sq_temi');sub('pres','sq_presenze');sub('partite','sq_partite');sub('cal','sq_calendario');sub('avvisi','sq_avvisi');
     db.doc('sq_info/frasi').onSnapshot(d=>{S.frasi=d.exists?(d.data().list||[]):[];render()},()=>{});
     db.doc('sq_info/cfg').onSnapshot(d=>{S.cfg=d.exists?d.data():{};if(!d.metadata.fromCache){got.add('cfg');done()}render()},()=>{});
     if(me&&!S.owner){db.doc('sq_schede/'+me).onSnapshot(d=>{S.scheda=d.exists?d.data():null;render()},()=>{});db.doc('sq_focus/'+me).onSnapshot(d=>{S.focus=d.exists?String(d.data().testo||''):'';render()},()=>{})}
