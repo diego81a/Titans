@@ -80,6 +80,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .info{margin-top:10px;font-size:14px}.info summary{cursor:pointer;color:var(--mut);font-weight:600}.info p{margin:6px 0}
 .sch{margin:14px 0 6px}.sch svg{display:block;margin-top:6px;overflow:visible}.lg{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mut);margin-left:10px}.lg i{display:inline-block;width:14px;height:3px;border-radius:2px}
 .ntf{margin-bottom:14px;border-color:var(--org)}
+.avv{margin-bottom:14px}.avv.nuovo{border-color:var(--org)}.avi{padding:8px 0;border-top:1px solid var(--line)}.avi:first-of-type{border-top:0}.avi p{margin:2px 0 0}.avi b,.avi .sm{display:block}.avi.nv b,.avi.nv p{font-weight:700}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="manifest" href="manifest.json">
@@ -405,8 +406,22 @@ function notifCard(){const st=notifState();if(st==='on'){ensureToken();return}
 function ntfLater(){lsS('ntf_later',String(Date.now()));render()}
 let tokOk=false;
 async function ensureToken(){if(tokOk||!VAPID)return;tokOk=true;try{const reg=await navigator.serviceWorker.ready;const m=firebase.messaging();const t=await m.getToken({vapidKey:VAPID,serviceWorkerRegistration:reg});if(t)lsS('ntf_tok',t);
-    m.onMessage(pl=>{const n=pl.notification||{};try{reg.showNotification(n.title||'Titans',{body:n.body||'',icon:'icon-192.png',badge:'icon-192.png'})}catch(e){toast((n.title||'Titans')+(n.body?': '+n.body:''))}})}catch(e){tokOk=false;console.warn('notifiche',e)}}
+    m.onMessage(pl=>{const n=pl.notification||{};addAvviso(n.title||'',n.body||'');try{reg.showNotification(n.title||'Titans',{body:n.body||'',icon:'icon-192.png',badge:'icon-192.png'})}catch(e){toast((n.title||'Titans')+(n.body?': '+n.body:''))}})}catch(e){tokOk=false;console.warn('notifiche',e)}}
 async function enableNotif(){try{const r=await Notification.requestPermission();if(r==='granted'){await ensureToken();toast(tokOk?'Notifiche attive ✓':'Notifiche attivate, ma la registrazione non è riuscita: riprova più tardi')}else toast('Notifiche non attivate')}catch(e){toast('Il telefono non permette le notifiche qui')}render()}
+
+/* avvisi (notifiche ricevute) */
+S.avvisi=[];
+async function loadAvvisi(){try{const c=await caches.open('titans-avvisi');const r=await c.match('./__avvisi.json');let L=r?await r.json():[];
+  const seen=new Set(),out=[];L.forEach(x=>{const k=(x.t||'')+'|'+(x.b||'');if(x.dup&&L.some(y=>!y.dup&&(y.t||'')+'|'+(y.b||'')===k&&Math.abs((y.at||0)-(x.at||0))<36e5*24*3))return;if(seen.has(k+'|'+Math.round((x.at||0)/6e4)))return;seen.add(k+'|'+Math.round((x.at||0)/6e4));out.push(x)});
+  S.avvisi=out.filter(x=>Date.now()-(x.at||0)<30*864e5)}catch(e){S.avvisi=[]}}
+async function addAvviso(t,b){try{const c=await caches.open('titans-avvisi');const r=await c.match('./__avvisi.json');const L=r?await r.json():[];L.unshift({id:'f'+Date.now(),t,b,at:Date.now()});await c.put('./__avvisi.json',new Response(JSON.stringify(L.slice(0,30)),{headers:{'Content-Type':'application/json'}}))}catch(e){}await loadAvvisi();render()}
+function avvisiCard(){if(!S.avvisi.length||(location.hash||'#settimana')!=='#settimana')return;const seenAt=+lsG('avv_seen')||0,nuovi=S.avvisi.filter(x=>(x.at||0)>seenAt).length;
+  const L=S.avvisi.slice(0,S.avvOpen?10:3),d=x=>{const t=new Date(x.at||0);return fmtS(iso(t))+' · '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')};
+  $('#app').insertAdjacentHTML('afterbegin',`<div class="card avv${nuovi?' nuovo':''}"><div class="row"><b class="sp">📣 Avvisi${nuovi?` <span class="tag me">${nuovi} ${nuovi===1?'nuovo':'nuovi'}</span>`:''}</b>${nuovi?'<button data-avv="ok">Letto</button>':''}</div>${L.map(x=>`<div class="avi${(x.at||0)>seenAt?' nv':''}"><span class="sm mut">${esc(d(x))}</span>${x.t&&x.t!=='Titans'?`<b>${esc(x.t)}</b>`:''}<p>${esc(x.b||x.t)}</p></div>`).join('')}${S.avvisi.length>3?`<button class="lk" data-avv="more">${S.avvOpen?'Mostra meno':'Vedi tutti ('+S.avvisi.length+')'}</button>`:''}</div>`)}
+if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.avvisi){loadAvvisi().then(()=>{if(e.data.open&&location.hash!=='#settimana')location.hash='settimana';render()})}})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAvvisi().then(render)});
+if(location.hash==='#avvisi')history.replaceState(null,'','#settimana');
+loadAvvisi().then(()=>render());
 
 async function startPv(pid,uid){S.pv={pid,uid:uid||'',scheda:null,focus:''};toast('Preparo l’anteprima…');
   const once=c=>new Promise(r=>{let u=null,done=false;u=db.collection(c).onSnapshot(q=>{if(done)return;done=true;r(q.docs.map(d=>({...d.data(),id:d.id})));setTimeout(()=>{try{u&&u()}catch(e){}},0)},()=>r([]))});
@@ -430,7 +445,7 @@ function detCell(sid,i,sd){const s=S.sed.find(x=>x.id===sid),r=s?normRows(s.righ
   $('#pn').innerHTML=`<h2>${esc(cellT(r,sd)||'Esercizio')}</h2><div class="row" style="gap:6px;margin:8px 0">${r.fase?`<span class="chip">${esc(r.fase)}</span>`:''}${r.min?`<span class="chip">${esc(r.min)}'</span>`:''}<span class="chip">${sd==='prep'?'Atletico · '+esc(P()):'Tecnico · '+esc(A())}</span></div>
   ${es&&typeof es.foto==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(es.foto)?`<div class="foto"><img src="${esc(es.foto)}" alt="Immagine dell'esercizio"></div>`:''}${hasDraw(d)?`<div class="court">${courtSvg(d.items)}</div>`:''}<p class="desc">${desc?esc(desc):'<span class="mut">Lo spiegheremo in palestra.</span>'}</p>${note?`<div class="warn"><b>Per questa seduta:</b> ${esc(note)}</div>`:''}<div class="row" style="margin-top:14px"><span class="sp"></span><button id="cx">Chiudi</button></div>`;
   $('#ov').classList.add('on');$('#cx').onclick=()=>$('#ov').classList.remove('on')}
-function render(){if(!S.pv){render0();try{notifCard()}catch(e){}return}
+function render(){if(!S.pv){render0();try{notifCard()}catch(e){}try{avvisiCard()}catch(e){}return}
   const sv={owner:S.owner,scheda:S.scheda,focus:S.focus,abb:S.abb,me,confirmed:S.confirmed,pres:S.pres};
   S.owner=false;S.scheda=S.pv.scheda;S.focus=S.pv.focus;S.abb={ok:true,pid:S.pv.pid};S.confirmed=true;me=S.pv.uid||'__anteprima';
   if(!S.pres.some(d=>d.id===me))S.pres=[...S.pres,{id:me,pid:S.pv.pid,risposte:{}}];
@@ -450,7 +465,7 @@ function render0(){
   pickCur();
   app.innerHTML=(stale?'<div class="warn">Connessione lenta: i dati potrebbero non essere aggiornati.</div>':'')+({settimana:vSettimana,mese:vMese,partite:vPartite,scheda:vScheda}[v])()+(S.cfg.aggiornato?`<p class="note" style="margin-top:20px">Programma aggiornato il ${esc(fmt(S.cfg.aggiornato.slice(0,10)))}. Può cambiare in base alle assenze o alla partita.</p>`:'')}
 $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.ntf){if(d.ntf==='on')enableNotif();else ntfLater()}else if(d.pvx){S.pv=null;location.hash='scheda';render();scrollTo(0,0)}else if(d.pv){const [pid,uid]=d.pv.split('|');startPv(pid,uid)}else if(d.clr){clearPid(d.clr)}else if(d.abb){const [u,v]=d.abb.split('|');setAbb(u,v)}else if(d.fs){S.fsel=d.fs;render()}else if(d.chi){chooseMe()}else if(d.pr){const [sid,v]=d.pr.split('|');setPres(sid,v)}else if(d.det){const [sid,i,sd]=d.det.split('|');detCell(sid,+i,sd)}
+  if(d.avv){if(d.avv==='ok'){lsS('avv_seen',String(Date.now()))}else S.avvOpen=!S.avvOpen;render()}else if(d.ntf){if(d.ntf==='on')enableNotif();else ntfLater()}else if(d.pvx){S.pv=null;location.hash='scheda';render();scrollTo(0,0)}else if(d.pv){const [pid,uid]=d.pv.split('|');startPv(pid,uid)}else if(d.clr){clearPid(d.clr)}else if(d.abb){const [u,v]=d.abb.split('|');setAbb(u,v)}else if(d.fs){S.fsel=d.fs;render()}else if(d.chi){chooseMe()}else if(d.pr){const [sid,v]=d.pr.split('|');setPres(sid,v)}else if(d.det){const [sid,i,sd]=d.det.split('|');detCell(sid,+i,sd)}
   else if(d.mv!==undefined){const m=micros()[+d.mv];if(m){cur=m.id;picked=true;render()}}else if(d.go){cur=d.go;picked=true;location.hash='settimana';render();scrollTo(0,0)}});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')$('#ov').classList.remove('on')});
 window.addEventListener('hashchange',render);
