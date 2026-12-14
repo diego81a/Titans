@@ -347,7 +347,7 @@ function vOwner(){const docs=S.pres.filter(d=>d.pid);const ab=new Map(S.abbAll.m
   return `<section><div class="card"><h2>Accessi dei giocatori</h2><p class="mut">Ogni giocatore vede la sua scheda e il suo focus solo dopo che confermi che l’account è davvero il suo.</p>
   ${docs.length?`<div style="overflow-x:auto"><table class="stack"><thead><tr><th>Account</th><th>Ha scelto</th><th>Stato</th><th></th></tr></thead><tbody>${docs.map(d=>{const a=ab.get(d.id),ok=a&&a.ok&&a.pid===d.pid,dup=docs.filter(x=>x.pid===d.pid).length>1;
     return `<tr><td>${esc(S.names[d.id]||'Account senza nome')}</td><td><b>${esc(pName(d.pid)||'—')}</b>${dup?'<br><span class="sm" style="color:var(--bad)">Nome scelto da più account</span>':''}</td><td>${ok?'<span class="chip" style="background:var(--ok);color:#fff">Confermato</span>':a&&a.ok?'<span class="chip">Ha cambiato nome: da riconfermare</span>':'<span class="chip">Da confermare</span>'}</td><td><div class="row" style="gap:6px">${ok?`<button data-abb="${esc(d.id)}|no">Revoca</button><button data-pv="${esc(d.pid)}|${esc(d.id)}">👁 Vedi come lui</button>`:`<button class="pri" data-abb="${esc(d.id)}|ok">Conferma</button><button data-clr="${esc(d.id)}">Togli nome</button>`}</div></td></tr>`}).join('')}</tbody></table></div>`:'<p class="mut">Nessun giocatore è ancora entrato nell’app.</p>'}
-  <div style="margin-top:16px"><h3>Vedi l’app come un giocatore</h3><p class="mut sm" style="margin:2px 0 8px">Tocca un nome: vedi esattamente quello che vede lui. Non si salva niente.</p><div class="row" style="gap:6px">${plSort().map(p=>{const a=S.abbAll.find(x=>x.ok&&x.pid===p.id);return `<button data-pv="${esc(p.id)}|${esc(a?a.id:'')}">${esc(p.numero?p.numero+' · ':'')}${esc(p.nome)}${a?' ✓':''}</button>`}).join('')}</div></div>
+  <div style="margin-top:16px"><h3>Vedi l’app come un giocatore</h3><p class="mut sm" style="margin:2px 0 8px">Tocca un nome: vedi quello che vede lui, con i numeri aggiornati dallo Scout. Non si salva niente.</p><div class="row" style="gap:6px">${plSort().map(p=>{const a=S.abbAll.find(x=>x.ok&&x.pid===p.id);return `<button data-pv="${esc(p.id)}|${esc(a?a.id:'')}">${esc(p.numero?p.numero+' · ':'')}${esc(p.nome)}${a?' ✓':''}</button>`}).join('')}</div></div>
   <p class="note">La scheda e il focus compaiono appena apri la Programmazione dopo la conferma: è la Programmazione che li prepara e aggiorna anche il programma per la squadra.</p></div></section>`}
 function vScheda(){if(S.owner)return vOwner();
   if(!me)return '<div class="warn">Entra con il tuo account Google per vedere la tua scheda.</div>';
@@ -365,8 +365,20 @@ function vScheda(){if(S.owner)return vOwner();
   ${tr.map(({m,a})=>`<div class="row" style="gap:10px;padding:4px 0"><span class="sm" style="width:7.5em;flex:none">${esc(fmtS(m.date))} · ${esc(String(m.opp||'').slice(0,14))}</span><span class="sp" style="display:flex;align-items:center;gap:8px"><i style="display:block;height:14px;border-radius:4px;width:${Math.max(2,Math.abs(a.eff||0)/mx*100)}%;background:${(a.eff||0)>=0?'var(--ok)':'var(--bad)'}"></i><b class="sm">${pctS(a.eff)}</b></span><span class="sm mut">${a.tot} pall.</span></div>`).join('')}</div>
   <h3 style="margin-top:18px">Partita per partita</h3>${[...ms].reverse().map((m,i)=>`<details class="card" style="margin-top:10px"${i===0?' open':''}><summary class="row" style="cursor:pointer"><b class="sp">vs ${esc(m.opp||'')}</b>${m.res?`<span class="chip">${esc(m.res[0]+'-'+m.res[1])}</span>`:''}<span class="mut sm">${esc(fmt(m.date))}</span></summary>${fTable(m.f||{})}</details>`).join('')}
   <p class="note">Positività: palloni # e + (in battuta anche /) sul totale. Efficienza: positivi meno errori (=) sul totale. Questa scheda la vedi solo tu.</p></section>`}
-async function startPv(pid,uid){S.pv={pid,uid:uid||'',scheda:null,focus:''};
-  if(uid){try{const a=await db.doc('sq_schede/'+uid).get();S.pv.scheda=a.exists?a.data():null}catch(e){}try{const b=await db.doc('sq_focus/'+uid).get();S.pv.focus=b.exists?String(b.data().testo||''):''}catch(e){}}
+async function startPv(pid,uid){S.pv={pid,uid:uid||'',scheda:null,focus:''};toast('Preparo l’anteprima…');
+  const once=c=>new Promise(r=>{let u=null,done=false;u=db.collection(c).onSnapshot(q=>{if(done)return;done=true;r(q.docs.map(d=>({...d.data(),id:d.id})));setTimeout(()=>{try{u&&u()}catch(e){}},0)},()=>r([]))});
+  let riep=null,rp=null,sed=[];
+  try{const d=await db.doc('riepilogo/giocatori').get();riep=d.exists?d.data():null}catch(e){}
+  try{const d=await db.doc('rosa/'+pid).get();rp=d.exists?d.data():null}catch(e){}
+  try{sed=await once('sedute')}catch(e){}
+  if(riep||rp){const prova=x=>/prova/i.test(String(x||'')),cnt=x=>String(x||'').split(',').map(v=>+v||0).concat([0,0,0,0,0,0]).slice(0,6);
+    const P=(riep&&riep.players)||{},M=((riep&&riep.matches)||[]).filter(m=>!prova(m.opp));
+    const num=String((rp||S.rosa.find(x=>x.id===pid)||{}).numero||'');const pl=num?Object.values(P).find(x=>String(x.num)===num):null;
+    const ms=pl?M.filter(m=>(pl.m||{})[m.id]).sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(m=>({date:m.date,opp:m.opp,res:m.res||[0,0],f:Object.fromEntries(Object.entries(pl.m[m.id]).map(([f,x])=>[f,cnt(x)]))})):[];
+    const mie={};sed.forEach(se=>{normRows(se.righe).forEach((r,ri)=>{if((r.gioc||[]).includes(pid))(mie[se.id]=mie[se.id]||[]).push(ri)})});
+    S.pv.scheda={player:{num:pl?pl.num:num,name:pl?pl.name:pName(pid),role:pl?pl.role:''},matches:ms,mie,upd:''};
+    S.pv.focus=String((rp&&rp.focus)||'').trim()}
+  else if(uid){try{const a=await db.doc('sq_schede/'+uid).get();S.pv.scheda=a.exists?a.data():null}catch(e){}try{const b=await db.doc('sq_focus/'+uid).get();S.pv.focus=b.exists?String(b.data().testo||''):''}catch(e){}}
   location.hash='settimana';render();scrollTo(0,0)}
 async function clearPid(uid){if(!confirm('Togliere il nome scelto da questo account? Dovrà sceglierlo di nuovo.'))return;
   try{await db.doc('sq_presenze/'+uid).set({pid:null},{merge:true});const a=S.abbAll.find(x=>x.id===uid);if(a)await db.doc('sq_abbinamenti/'+uid).delete();toast('Nome tolto')}catch(e){toast('Non è stato possibile salvare')}}
@@ -380,7 +392,7 @@ function render(){if(!S.pv)return render0();
   S.owner=false;S.scheda=S.pv.scheda;S.focus=S.pv.focus;S.abb={ok:true,pid:S.pv.pid};S.confirmed=true;me=S.pv.uid||'__anteprima';
   if(!S.pres.some(d=>d.id===me))S.pres=[...S.pres,{id:me,pid:S.pv.pid,risposte:{}}];
   try{render0()}finally{S.owner=sv.owner;S.scheda=sv.scheda;S.focus=sv.focus;S.abb=sv.abb;me=sv.me;S.confirmed=sv.confirmed;S.pres=sv.pres}
-  $('#app').insertAdjacentHTML('afterbegin',`<div class="pvbar"><span>👁 Stai vedendo l’app come <b>${esc(pName(S.pv.pid))}</b>${S.pv.uid?'':'<br><span class="sm">Non ha ancora un account confermato: niente scheda personale.</span>'}</span><button data-pvx="1">Chiudi anteprima</button></div>`);
+  $('#app').insertAdjacentHTML('afterbegin',`<div class="pvbar"><span>👁 Stai vedendo l’app come <b>${esc(pName(S.pv.pid))}</b>${S.pv.uid?'':'<br><span class="sm">Non ha ancora un account confermato: lui per ora non vede questi dati.</span>'}</span><button data-pvx="1">Chiudi anteprima</button></div>`);
   const wb=$('#whoB');if(wb)wb.onclick=()=>toast('Anteprima: qui non si cambia niente')}
 function render0(){
   const v=['settimana','mese','partite','scheda'].includes(location.hash.slice(1))?location.hash.slice(1):'settimana';
