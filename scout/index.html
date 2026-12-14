@@ -308,6 +308,13 @@ const show=(msg,err)=>{gate.innerHTML=`<div class="box"><img src="icon-180.png" 
   if(!gate.isConnected){if(document.body)document.body.appendChild(gate);else document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(gate))}document.getElementById('gIn').onclick=login};
 async function login(){const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
   try{await auth.signInWithPopup(p)}catch(e){if(e&&/popup|operation-not-supported/.test(e.code||''))try{await auth.signInWithRedirect(p)}catch(e2){show('Accedi per continuare.','Accesso non riuscito: '+(e2.code||e2.message))}else show('Accedi per continuare.','Accesso non riuscito: '+(e&&(e.code||e.message)))}}
+
+// ===== Correzione una tantum: Cisano 11/12, set 3 (richiesta di Diego) =====
+async function fixCisano(){try{const ref=fs.doc('partite/mxjepsw7k3jg'),d=await ref.get();if(!d.exists)return;const m=d.data();if((m.fixes||[]).includes('cisano-rd1'))return;
+  const T=m.touches||[];const one=f=>{const i=T.map((t,k)=>f(t)?k:-1).filter(k=>k>=0);return i.length===1?i[0]:-1};
+  const a=one(t=>t.f==='A'&&String(t.n)==='15'&&t.s===2&&t.us===9&&t.them===7&&t.r==='/'),r1=one(t=>t.f==='R'&&String(t.n)==='17'&&t.s===2&&t.us===9&&t.them===7),r2=one(t=>t.f==='R'&&String(t.n)==='17'&&t.s===2&&t.us===23&&t.them===23);
+  if(a<0||r1<0||r2<0)return;T[a]={...T[a],r:'!'};[r1,r2].forEach(k=>{const t={...T[k],f:'D'};delete t.os;delete t.z;T[k]=t});
+  await ref.set({...m,touches:T,rev:(+m.rev||0)+1,upd:Date.now(),fixes:[...(m.fixes||[]),'cisano-rd1']})}catch(e){}}
 let started=false;
 auth.onAuthStateChanged(async u=>{
   if(!u){show('Entra con il tuo account Google per aprire lo scout.');return}
@@ -322,6 +329,7 @@ auth.onAuthStateChanged(async u=>{
         const pos={};['p1','p2','p3','p4','p5','p6'].forEach(k=>{if(f[k]&&num[f[k]]!=null)pos[k]=String(num[f[k]])});F[x.data]={pos,lib:f.lib&&num[f.lib]!=null?String(num[f.lib]):''}});
       window.__FORM=F;window.dispatchEvent(new Event('scoutform'))};
      fs.collection('sedute').onSnapshot(q=>{SED=q.docs.map(d=>d.data());bf()},()=>{});fs.collection('rosa').onSnapshot(q=>{ROS=q.docs.map(d=>({id:d.id,...d.data()}));bf()},()=>{})}catch(e){}
+    fixCisano();
     window.__calRes=(date,res,sets)=>{const c=(window.__CAL||[]).find(x=>x.data===date);if(!c||!res||!(res[0]+res[1]))return;if(c.ris&&c.ris[0]===res[0]&&c.ris[1]===res[1]&&JSON.stringify(c.parz||[])===JSON.stringify(sets||[]))return;fs0.doc('sq_calendario/'+c.id).set({ris:res,parz:sets||[]},{merge:true}).catch(()=>{})};
     if((u.email||'').toLowerCase()===OWNER)checkImport()}
 });
