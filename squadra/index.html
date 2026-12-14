@@ -124,7 +124,7 @@ let ready,resolveReady;ready=new Promise(r=>resolveReady=r);
 const userNs={
   id:async()=>auth.currentUser?.uid||null,
   me:async()=>({id:auth.currentUser?.uid||null}),
-  isOwner:async()=>(auth.currentUser?.email||'').toLowerCase()===OWNER,
+  isOwner:async()=>{const e=(auth.currentUser?.email||'').toLowerCase();if(e===OWNER)return true;try{const d=await fs0.doc('staff/'+e).get();return !!(d.exists&&d.data().abbina===true)}catch(x){return false}},
   canEdit:async()=>true,can:async()=>true,
   profiles:async ids=>{const o={};await Promise.all((ids||[]).map(async id=>{try{const d=await fs.doc('utenti/'+id).get();o[id]={id,name:d.exists?(d.data().name||''):''}}catch(e){o[id]={id,name:''}}}));return o}
 };
@@ -345,7 +345,7 @@ function vScheda(){if(S.owner)return vOwner();
   if(!me)return '<div class="warn">Entra con il tuo account Google per vedere la tua scheda.</div>';
   if(!myPid())return `<div class="warn">Dicci chi sei per vedere la tua scheda. <button class="lk" data-chi="1">Scegli il tuo nome</button></div>`;
   const ok=S.abb&&S.abb.ok&&S.abb.pid===myPid();
-  if(!ok)return `<div class="card"><h2>La mia scheda</h2><p class="mut">Hai scelto <b>${esc(pName(myPid()))}</b>. Diego deve confermare che sei tu: poi qui trovi i tuoi numeri partita per partita.</p></div>`;
+  if(!ok)return `<div class="card"><h2>La mia scheda</h2><p class="mut">Hai scelto <b>${esc(pName(myPid()))}</b>. l’allenatore deve confermare che sei tu: poi qui trovi i tuoi numeri partita per partita.</p></div>`;
   const s=S.scheda;if(!s||!(s.matches||[]).filter(m=>visSab(m.date)).length)return `<div class="card"><h2>La mia scheda</h2><p class="mut">I tuoi numeri compariranno qui a breve, oppure dopo la prima partita in cui giochi.</p></div>`;
   const ms=[...s.matches].filter(m=>visSab(m.date)).sort((a,b)=>(a.date||'').localeCompare(b.date||'')),tot={};ms.forEach(m=>FN.forEach(([f])=>{if(m.f?.[f]){tot[f]=tot[f]||[0,0,0,0,0,0];tot[f]=tot[f].map((x,i)=>x+(+m.f[f][i]||0))}}));
   const avail=FN.filter(([f])=>tot[f]&&tot[f].some(x=>x));if(!S.fsel||!tot[S.fsel])S.fsel=([...avail].sort((a,b)=>tot[b[0]].reduce((x,y)=>x+y,0)-tot[a[0]].reduce((x,y)=>x+y,0))[0]||['A'])[0];
@@ -370,7 +370,7 @@ function render(){
   const app=$('#app');
   if(!db){app.innerHTML='<p class="mut">Caricamento…</p>';return}
   if(!S.owner&&!S.confirmed){document.querySelector('#tabs').style.display='none';
-    app.innerHTML=!S.abbLoaded?'<p class="mut">Caricamento…</p>':!myPid()?`<div class="card"><h2>Benvenuto!</h2><p>Per entrare scegli il tuo nome. Poi Diego conferma che sei tu e vedrai il programma, le partite e la tua scheda.</p><button class="pri" data-chi="1">Scegli il tuo nome</button></div>`:`<div class="card"><h2>Ciao ${esc(pName(myPid()).split(' ')[0])}!</h2><p>Hai scelto <b>${esc(pName(myPid()))}</b>. Ora Diego deve confermare il tuo account: appena lo fa, questa pagina si apre da sola.</p><p class="mut sm">Nome sbagliato? <button class="lk" data-chi="1">Cambia</button></p></div>`;return}
+    app.innerHTML=!S.abbLoaded?'<p class="mut">Caricamento…</p>':!myPid()?`<div class="card"><h2>Benvenuto!</h2><p>Per entrare scegli il tuo nome. Poi Diego conferma che sei tu e vedrai il programma, le partite e la tua scheda.</p><button class="pri" data-chi="1">Scegli il tuo nome</button></div>`:`<div class="card"><h2>Ciao ${esc(pName(myPid()).split(' ')[0])}!</h2><p>Hai scelto <b>${esc(pName(myPid()))}</b>. Ora l’allenatore deve confermare il tuo account: appena lo fa, questa pagina si apre da sola.</p><p class="mut sm">Nome sbagliato? <button class="lk" data-chi="1">Cambia</button></p></div>`;return}
   document.querySelector('#tabs').style.display='';
   pickCur();
   app.innerHTML=(stale?'<div class="warn">Connessione lenta: i dati potrebbero non essere aggiornati.</div>':'')+({settimana:vSettimana,mese:vMese,partite:vPartite,scheda:vScheda}[v])()+(S.cfg.aggiornato?`<p class="note" style="margin-top:20px">Programma aggiornato il ${esc(fmt(S.cfg.aggiornato.slice(0,10)))}. Può cambiare in base alle assenze o alla partita.</p>`:'')}
