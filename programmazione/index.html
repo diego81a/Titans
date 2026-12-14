@@ -133,6 +133,10 @@ details.how{margin:6px 0 4px}details.how summary{cursor:pointer;color:var(--mut)
 body.scoutFull header.top{display:none}
 #choose .fx{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 8px}#choose .fx a{display:block;padding:10px 8px;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none;font:600 15px Barlow,sans-serif}
 .bxs{display:grid;grid-template-columns:1fr;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px;margin:4px 0 10px}.bxs label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0;font-weight:600}.mn2{display:flex;align-items:center;gap:3px}.mn2 input{width:70px;text-align:center}
+.svg{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-top:10px}
+.svc{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:14px}.svh{display:flex;gap:12px;align-items:center}.svh h3{margin:0;font-size:21px}.svh .pn{font:700 36px/1 'Barlow Condensed',sans-serif;color:#f0832a;min-width:1.4em;text-align:center}
+.svw{margin-top:10px;background:#0f2f5c;color:#fff;border-radius:12px;padding:10px 12px;display:grid;gap:2px}.svw b{font:700 20px/1.15 'Barlow Condensed',sans-serif}.svw .sm{opacity:.85}
+.svt{width:100%;font-size:14px}.svt td,.svt th{padding:4px 6px}.svt tr.wk td{color:#f0832a;font-weight:700}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="manifest" href="manifest.json">
@@ -368,7 +372,7 @@ async function checkImport(){try{const d=await fs.doc('config/stagione').get();i
   <h1 id="tt">Programmazione allenamenti</h1>
   <p id="st">Pol. Bagnatica Titans</p>
   <nav class="tabs" id="tabs">
-    <button type="button" id="navHome" class="home" aria-label="Torna alla scelta iniziale">⌂ Home</button><a href="#stagione">Stagione</a><a href="#settimana">Settimana</a><a href="#esercizi">Esercizi</a><a href="#mentale">Temi mentali</a><a href="#rosa">Team</a><a href="#scout-live">Partita</a><a href="#scout-stats">Statistiche</a><a href="#scout-tatt">Tattica</a><a href="#scout-gioc">Giocatori</a><a href="#scout-storico">Storico</a>
+    <button type="button" id="navHome" class="home" aria-label="Torna alla scelta iniziale">⌂ Home</button><a href="#stagione">Stagione</a><a href="#settimana">Settimana</a><a href="#esercizi">Esercizi</a><a href="#mentale">Temi mentali</a><a href="#rosa">Team</a><a href="#sviluppo">Sviluppo</a><a href="#scout-live">Partita</a><a href="#scout-stats">Statistiche</a><a href="#scout-tatt">Tattica</a><a href="#scout-gioc">Giocatori</a><a href="#scout-storico">Storico</a>
   </nav>
 </header>
 <main id="app"><p class="mut">Caricamento della programmazione…</p></main>
@@ -675,6 +679,43 @@ function vRosa(){
   ${l.length?'':'<p class="mut">Nessun giocatore in rosa.</p>'}</section>${vStaff()}${vPres(l)}`}
 const STAFF0=[{nome:'Diego',ruolo:'Coach'},{nome:'Valentina',ruolo:'Assistente'},{nome:'Alessandro',ruolo:'Preparatore atletico'}];
 const staffL=()=>Array.isArray(S.cfg.staffTeam)&&S.cfg.staffTeam.length?S.cfg.staffTeam:STAFF0;
+// ===== Sviluppo individuale: fondamentale e aspetto su cui lavorare =====
+const FN={B:'Battuta',R:'Ricezione',E:'Alzata',A:'Attacco',M:'Muro',D:'Difesa'};
+const RUOLO_F={Palleggiatore:['E','B','D','M'],Opposto:['A','B','M','D'],Centrale:['A','M','B'],Schiacciatore:['A','R','B','D'],Libero:['R','D','E']};
+const RL={P:'Palleggiatore',S:'Schiacciatore',C:'Centrale',O:'Opposto',L:'Libero'};
+function stF(f,c){const tot=c.reduce((a,b)=>a+b,0);if(!tot)return null;const [h,p,x,m,sl,e]=c;const posN=h+p+(f==='B'?sl:0),errN=e+(f==='B'?0:sl);
+ return {tot,pos:Math.round(posN/tot*100),eff:Math.round((posN-errN)/tot*100),err:Math.round(e/tot*100),perf:Math.round(h/tot*100),neg:Math.round((m+(f==='B'?0:sl))/tot*100),sl:Math.round(sl/tot*100),meno:Math.round(m/tot*100)}}
+function aspetto(f,a){
+ if(f==='B')return a.err>=18?['Ridurre gli errori in battuta','routine sempre uguale e traiettoria sicura prima della potenza']:a.perf+a.sl<15?['Mettere più pressione','battuta più spinta e mirata alle zone deboli della ricezione avversaria']:['Costanza al servizio','stessa qualità di battuta nei momenti caldi del set'];
+ if(f==='R')return a.err>=10?['Ace subiti','piedi pronti prima del colpo, lettura della traiettoria e spostamento sotto la palla']:a.neg>=30?['Precisione verso il palleggiatore','piattaforma ferma e orientata, palla alta a 1 m da rete in zona 2/3']:['Qualità della ricezione','più palle perfette per l’attacco veloce'];
+ if(f==='E')return a.err>=6?['Errori di palleggio','tecnica delle mani e posizione sotto la palla']:a.meno>=12?['Precisione dell’alzata','distanza da rete e altezza costanti, soprattutto da palla staccata']:['Distribuzione del gioco','variare le soluzioni e servire il centrale'];
+ if(f==='A')return a.sl>=12?['Murate subite','guardare il muro, usare mani-out, pallonetto e palla spinta in zona di conflitto']:a.err>=15?['Troppi errori in attacco','scegliere colpi più sicuri quando la palla non è buona']:a.perf<35?['Concretezza in attacco','chiudere di più le palle buone: rincorsa completa e colpo alto']:['Attacco in contrattacco','stessa efficacia anche su palla alta da difesa'];
+ if(f==='M')return a.err>=20?['Falli e mani fuori','mani ferme e sopra la rete, evitare le invasioni']:a.perf<10?['Muro vincente','tempo di salto sull’attaccante e mani penetranti']:['Muro di contenimento','toccare e rallentare per la difesa'];
+ if(f==='D')return a.err>=20?['Palloni persi in difesa','posizione bassa e lettura dell’attaccante prima del colpo']:a.neg>=30?['Controllo in difesa','palla alta verso il centro del campo, non solo toccata']:['Difesa attiva','anticipare con la lettura del muro e della rincorsa'];
+ return ['','']}
+function vSvil(){const R_=S.riep;if(!R_||!R_.players)return '<section><h2>Sviluppo individuale</h2><p class="mut">Nessun dato dello Scout ancora disponibile.</p></section>';
+ const prova=x=>/prova/i.test(String(x||''));const M=(R_.matches||[]).filter(m=>!prova(m.opp));const mid=new Set(M.map(m=>m.id));const last=M.slice(-3).map(m=>m.id);
+ const cnt=x=>String(x||'').split(',').map(v=>+v||0).concat([0,0,0,0,0,0]).slice(0,6);
+ const rosa=Object.fromEntries(S.rosa.map(p=>[String(p.numero),p]));
+ const PL=Object.values(R_.players).map(pl=>{const rp=rosa[String(pl.num)];const role=(rp&&RL[rp.ruolo])||pl.role||'';const all={},rec={};let nm=0;
+  Object.entries(pl.m||{}).forEach(([k,fm])=>{if(!mid.has(k))return;nm++;Object.entries(fm).forEach(([f,x])=>{const c=cnt(x);all[f]=(all[f]||[0,0,0,0,0,0]).map((v,i)=>v+c[i]);if(last.includes(k))rec[f]=(rec[f]||[0,0,0,0,0,0]).map((v,i)=>v+c[i])})});
+  const st={},sr={};Object.keys(all).forEach(f=>{st[f]=stF(f,all[f]);if(rec[f])sr[f]=stF(f,rec[f])});return {pl,rp,role,nm,st,sr}}).filter(x=>x.nm&&Object.keys(x.st).length);
+ const mean=L=>L.length?Math.round(L.reduce((a,b)=>a+b,0)/L.length):null;
+ const avX=(x,f)=>{const ok=y=>y!==x&&y.st[f]&&y.st[f].tot>=8;const R=PL.filter(y=>ok(y)&&y.role===x.role).map(y=>y.st[f].eff);if(R.length)return {v:mean(R),k:'media '+(x.role||'ruolo').toLowerCase()};const T=PL.filter(ok).map(y=>y.st[f].eff);return T.length?{v:mean(T),k:'media squadra'}:null};
+ const MINT={B:15,R:12,E:30,A:12,M:6,D:12};
+ const cards=PL.sort((a,b)=>(+a.pl.num||0)-(+b.pl.num||0)).map(x=>{const fs=(RUOLO_F[x.role]||Object.keys(FN)).filter(f=>x.st[f]&&x.st[f].tot>=(MINT[f]||10));
+  let best=null,worst=null;fs.forEach(f=>{const a=x.st[f],m=avX(x,f),gap=a.eff-(m?m.v:a.eff);if(!worst||gap<worst.gap)worst={f,gap,a,m};if(!best||gap>best.gap)best={f,gap,a,m}});
+  if(!worst)return `<article class="svc"><div class="svh"><b class="pn">${esc(x.pl.num)}</b><div><h3>${esc(x.rp?x.rp.nome:x.pl.name)}</h3><span class="mut sm">${esc(x.role||'')} · ${x.nm} partite</span></div></div><p class="sm mut">Pochi palloni giocati per dare un'indicazione affidabile.</p></article>`;
+  const [asp,how]=aspetto(worst.f,worst.a);const tr=M.length>3?x.sr[worst.f]:null;const trd=tr&&tr.tot>=5?tr.eff-worst.a.eff:null;
+  const tab=Object.keys(FN).filter(f=>x.st[f]).map(f=>{const a=x.st[f];return `<tr${f===worst.f?' class="wk"':''}><td>${FN[f]}</td><td class="n">${a.tot}</td><td class="n">${a.pos}%</td><td class="n"><b>${a.eff}%</b></td><td class="n mut">${avX(x,f)?avX(x,f).v+'%':'–'}</td></tr>`}).join('');
+  return `<article class="svc"><div class="svh"><b class="pn">${esc(x.pl.num)}</b><div><h3>${esc(x.rp?x.rp.nome:x.pl.name)}</h3><span class="mut sm">${esc(x.role||'')} · ${x.nm} partite</span></div></div>
+   <div class="svw"><span class="sm">${worst.gap<0?'Lavora su':'Per crescere ancora'}</span><b>${FN[worst.f]} · ${esc(asp)}</b><span class="sm">${esc(how)}</span></div>
+   <p class="sm" style="margin:8px 0 0">Efficienza ${FN[worst.f].toLowerCase()} <b>${worst.a.eff}%</b>${worst.m?` (${esc(worst.m.k)} ${worst.m.v}%)`:''} su ${worst.a.tot} palloni${trd!=null?` · ultime 3 partite ${tr.eff}% <b style="color:${trd>=0?'#2e8b57':'#d0442b'}">${trd>=0?'▲':'▼'} ${Math.abs(trd)}</b>`:''}</p>
+   ${best&&best.f!==worst.f?`<p class="sm" style="margin:4px 0 0">Punto di forza: <b>${FN[best.f]}</b> (${best.a.eff}%)</p>`:''}
+   <details style="margin-top:6px"><summary class="sm">Tutti i fondamentali</summary><div class="scroll"><table class="svt"><thead><tr><th></th><th>Palloni</th><th>Pos.</th><th>Eff.</th><th>Media</th></tr></thead><tbody>${tab}</tbody></table></div></details>
+   ${canWrite&&x.rp?`<button data-focus="${esc(x.rp.id)}" data-txt="${esc(FN[worst.f]+': '+asp.toLowerCase()+' ('+how+')')}" style="margin-top:8px;width:100%">Usa come Focus del giocatore</button>`:''}</article>`}).join('');
+ return `<section><h2>Sviluppo individuale</h2><p class="note">Calcolato su tutte le partite scoutizzate (${M.length}). Per ogni giocatore viene scelto, tra i fondamentali del suo ruolo, quello con l'efficienza più sotto la media dei compagni dello stesso ruolo (o della squadra, se nel ruolo è l'unico). Efficienza = (positive − errori) / totale.</p>
+ <div class="svg">${cards||'<p class="mut">Nessun dato.</p>'}</div></section>`}
 function vStaff(){return `<section style="margin-top:22px"><div class="row"><h2 class="sp">Team · Staff</h2>${canWrite?'<button data-a="editstaff">Modifica</button>':''}</div>
   <div class="stf">${staffL().map(x=>`<div class="stc"><b>${esc(x.nome)}</b><span>${esc(x.ruolo)}</span></div>`).join('')}</div></section>`}
 function editStaffT(){const L=staffL();form('Staff',[{k:'txt',l:'Una persona per riga: Nome - Ruolo',t:'area'}],{txt:L.map(x=>x.nome+' - '+x.ruolo).join('\n')},o=>{const st=String(o.txt||'').split('\n').map(r=>r.trim()).filter(Boolean).map(r=>{const i=r.search(/\s[-–·:]\s/);return i>0?{nome:r.slice(0,i).trim(),ruolo:r.slice(i+3).trim()}:{nome:r,ruolo:''}});return save('config','stagione',{...strip(S.cfg),staffTeam:st}).then(r=>r!==null)})}
@@ -700,7 +741,7 @@ window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&'sc
 window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!SCV.includes(e.data.scoutView))return;const v=e.data.scoutView;if(location.hash!=='#scout-'+v){history.replaceState(null,'','#scout-'+v);document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#scout-'+v))}});
 function render(){
   {const sv=scoutView();if(sv){showScout(sv);return}document.body.classList.remove('scoutOn','modeScout','scoutFull')}
-  const v=['stagione','settimana','esercizi','mentale','rosa'].includes(location.hash.slice(1))?location.hash.slice(1):'stagione';
+  const v=['stagione','settimana','esercizi','mentale','rosa','sviluppo'].includes(location.hash.slice(1))?location.hash.slice(1):'stagione';
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
   $('#tt').textContent=S.cfg.nome?'Programmazione '+S.cfg.nome.replace(/^stagione\s*/i,''):'Programmazione allenamenti';
   $('#st').textContent=[S.cfg.squadra||'Pol. Bagnatica Titans',S.cfg.campionato].filter(Boolean).join(' · ');
@@ -708,7 +749,7 @@ function render(){
   if(!db){app.innerHTML=loading?'<p class="mut">Caricamento della programmazione…</p>':'<div class="warn">I dati condivisi non sono raggiungibili da qui. Apri la pagina da claude.ai con il tuo account.</div>';return}
   if(S.err&&!S.micro.length){app.innerHTML='<div class="warn">Non riesco a leggere i dati. Ricarica la pagina tra poco.</div>';return}
   pickCur();
-  app.innerHTML=(stale?'<div class="warn">I dati potrebbero non essere aggiornati: connessione lenta.</div>':'')+(canWrite?'':'<div class="warn">Sei in sola lettura.</div>')+({stagione:vStagione,settimana:vSettimana,esercizi:vEsercizi,mentale:vTemi,rosa:vRosa}[v])();
+  app.innerHTML=(stale?'<div class="warn">I dati potrebbero non essere aggiornati: connessione lenta.</div>':'')+(canWrite?'':'<div class="warn">Sei in sola lettura.</div>')+({stagione:vStagione,settimana:vSettimana,esercizi:vEsercizi,mentale:vTemi,rosa:vRosa,sviluppo:vSvil}[v])();
   fillNames()}
 
 /* ---------- moduli ---------- */
@@ -1008,7 +1049,7 @@ $('#app').addEventListener('click',async e=>{const b=e.target.closest('button');
   else if(d.unpaste){const m=S.micro.find(x=>x.id===d.unpaste);if(m){await save('micro',m.id,{...strip(m),partita:null});toast('Dati tolti')}}
   else if(d.applyt){const [mid,tid]=d.applyt.split('|');const m=S.micro.find(x=>x.id===mid);if(m&&await save('micro',mid,{...strip(m),temaId:tid})!==null)toast('Tema applicato a '+m.nome)}
   else if(d.a==='cfg')editCfg();else if(d.a==='newmeso')editMeso();else if(d.a==='newmicro')editMicro();
-  else if(d.a==='newses')editSes(null,cur);else if(d.a==='newes')editEs();else if(d.a==='editstaff')editStaffT();else if(d.a==='newpl')editPl();
+  else if(d.a==='newses')editSes(null,cur);else if(d.a==='newes')editEs();else if(d.a==='editstaff')editStaffT();else if(d.focus){const p=S.rosa.find(x=>x.id===d.focus);if(p&&confirm('Impostare come Focus di '+p.nome+'?\n\n'+d.txt))save('rosa',p.id,{...strip(p),focus:d.txt}).then(r=>{if(r!==null)toast('Focus aggiornato')})}else if(d.a==='newpl')editPl();
   else if(d.meso)editMeso(S.meso.find(x=>x.id===d.meso));else if(d.micro)editMicro(S.micro.find(x=>x.id===d.micro));
   else if(d.ses)editSes(S.sed.find(x=>x.id===d.ses));else if(d.es)editEs(S.es.find(x=>x.id===d.es));else if(d.pl)editPl(S.rosa.find(x=>x.id===d.pl));
   else if(d.copy){const s=S.sed.find(x=>x.id===d.copy);if(!s)return;const t=sedText(s);
@@ -1038,6 +1079,7 @@ window.addEventListener('hashchange',render);
     if(st==='available'){const b=document.createElement('button');b.className='inst';b.textContent='Installa come app';b.onclick=()=>{dk.install.request().then(r=>{if(r==='installed')b.remove()}).catch(()=>{})};document.querySelector('.top').appendChild(b)}}).catch(()=>{})}catch(e){}
   try{window.claude.use('sample').then(s=>{SAMPLE=s||null;render()}).catch(()=>{})}catch(e){}
   sub('meso','meso');sub('micro','micro');sub('sed','sedute');sub('es','esercizi');sub('rosa','rosa');sub('temi','temi');
+  db.doc('riepilogo/giocatori').onSnapshot(d=>{S.riep=d.exists?d.data():null;if(location.hash==='#sviluppo')render()},()=>{});
   db.doc('config/stagione').onSnapshot(d=>{S.cfg=d.exists?d.data():{};if(!d.metadata.fromCache){got.add('cfg');done()}render()},fail);
   render()})();
 }
