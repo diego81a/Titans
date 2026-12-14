@@ -129,6 +129,7 @@ details.how{margin:6px 0 4px}details.how summary{cursor:pointer;color:var(--mut)
 .pcard .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.pcard .kv div{display:grid}.pcard .kv span{font-size:12px;color:var(--mut)}.pcard .kv b{font-size:20px}
 .pcard button{margin-top:auto}
 .maps{display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);text-decoration:none;color:inherit}.maps .pin{flex:none}.maps .mtx{flex:1;display:flex;flex-direction:column;min-width:0;line-height:1.3}.maps .go{flex:none;font-weight:700;font-size:14px;color:#1a73e8}.mapsPin{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);text-decoration:none}
+.stf{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}.stc{background:var(--soft);border:1px solid var(--line);border-left:5px solid #f0832a;border-radius:12px;padding:12px 14px;display:grid}.stc b{font:700 22px 'Barlow Condensed',sans-serif}.stc span{color:var(--mut);font-size:14px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="manifest" href="manifest.json">
@@ -236,7 +237,7 @@ function openStaff(){const ov=document.createElement('div');ov.style.cssText='po
  ov.querySelector('#stA').onclick=async()=>{const e=ov.querySelector('#stE').value.trim().toLowerCase(),n=ov.querySelector('#stN').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){ov.querySelector('#stE').focus();return}try{await fs0.doc('staff/'+e).set({nome:n,at:new Date().toISOString()});ov.querySelector('#stE').value='';ov.querySelector('#stN').value=''}catch(err){L.insertAdjacentText('beforeend',' Errore: '+(err.code||err.message))}};
  ov.querySelector('#stX').onclick=()=>{un();ov.remove()}}
 function chooser(){if(document.getElementById('choose'))return;const c=document.createElement('div');c.id='choose';
- c.innerHTML='<div class="box"><img src="icon-180.png?v=2" alt=""><h1>Titans</h1><p>Dove vuoi andare?</p><button data-h="settimana">Programmazione<span>Stagione, settimana, esercizi, rosa</span></button><button data-h="scout-live" class="sc">Scout<span>Partita, statistiche, tattica, storico</span></button><div class="cx">'+((auth.currentUser?.email||'').toLowerCase()===OWNER?'<button data-x="bak">Backup</button><button data-x="staff">Staff</button>':'')+'<button data-x="out">Esci</button></div></div>';
+ c.innerHTML='<div class="box"><img src="icon-180.png?v=2" alt=""><h1>Titans</h1><p>Dove vuoi andare?</p><button data-h="settimana">Programmazione<span>Stagione, settimana, esercizi, team</span></button><button data-h="scout-live" class="sc">Scout<span>Partita, statistiche, tattica, storico</span></button><div class="cx">'+((auth.currentUser?.email||'').toLowerCase()===OWNER?'<button data-x="bak">Backup</button><button data-x="staff">Staff</button>':'')+'<button data-x="out">Esci</button></div></div>';
  c.querySelectorAll('button[data-h]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.h;c.remove()});c.querySelectorAll('button[data-x]').forEach(b=>b.onclick=async()=>{const a=b.dataset.x;if(a==='bak')driveBackup();else if(a==='staff')openStaff();else{await auth.signOut();location.reload()}});document.body.appendChild(c)}
 // ===== Dati partita automatici: dallo Scout alla settimana della partita =====
 function anaSync(){let A=null,M=null,t=null;
@@ -354,7 +355,7 @@ async function checkImport(){try{const d=await fs.doc('config/stagione').get();i
   <h1 id="tt">Programmazione allenamenti</h1>
   <p id="st">Pol. Bagnatica Titans</p>
   <nav class="tabs" id="tabs">
-    <button type="button" id="navHome" class="home" aria-label="Torna alla scelta iniziale">⌂ Home</button><a href="#stagione">Stagione</a><a href="#settimana">Settimana</a><a href="#esercizi">Esercizi</a><a href="#mentale">Temi mentali</a><a href="#rosa">Rosa</a><a href="#scout-live">Partita</a><a href="#scout-stats">Statistiche</a><a href="#scout-tatt">Tattica</a><a href="#scout-gioc">Giocatori</a><a href="#scout-storico">Storico</a>
+    <button type="button" id="navHome" class="home" aria-label="Torna alla scelta iniziale">⌂ Home</button><a href="#stagione">Stagione</a><a href="#settimana">Settimana</a><a href="#esercizi">Esercizi</a><a href="#mentale">Temi mentali</a><a href="#rosa">Team</a><a href="#scout-live">Partita</a><a href="#scout-stats">Statistiche</a><a href="#scout-tatt">Tattica</a><a href="#scout-gioc">Giocatori</a><a href="#scout-storico">Storico</a>
   </nav>
 </header>
 <main id="app"><p class="mut">Caricamento della programmazione…</p></main>
@@ -646,7 +647,7 @@ const ageOf=p=>{if(p.nascita){const b=D(p.nascita),t=D(today);let a=t.getFullYea
 function vRosa(){
   const m=S.micro.find(x=>x.id===cur);const g=gRosa||(GR[m?.grado]?m.grado:'4'),G=GR[g];
   const l=[...S.rosa].sort((a,b)=>(+a.numero||0)-(+b.numero||0));
-  return `<section><div class="row"><h2 class="sp">Rosa e intensità personalizzata</h2>${canWrite?'<button class="pri" data-a="newpl">+ Giocatore</button>':''}</div>
+  return `<section><div class="row"><h2 class="sp">Team · Giocatori</h2>${canWrite?'<button class="pri" data-a="newpl">+ Giocatore</button>':''}</div>
   <details class="how"><summary>Come si calcola il target</summary><p class="note">Con età diverse, lo stesso numero di battiti vuol dire fatica diversa. Il target di ogni giocatore viene calcolato sulla sua frequenza massima stimata (FC max = 208 − 0,7 × età), in base al grado di intensità scelto. Il grado della settimana lo imposti nel microciclo (Settimana → Modifica settimana); l'età viene dalla data di nascita (Modifica giocatore).</p></details>
   <div style="max-width:320px"><label for="gR">Grado di intensità da mostrare</label><select id="gR">${GK.map(k=>`<option value="${k}"${k===g?' selected':''}>${esc(gName(k))}</option>`).join('')}</select></div>
   <p class="sm mut" style="margin:10px 0 0">${l.length} giocatori · scorri le schede di lato</p>
@@ -656,7 +657,12 @@ function vRosa(){
     <div class="kv"><div><span>Età</span><b>${e||'—'}</b></div><div><span>FC max stimata</span><b>${hm||'—'}</b></div></div>
     ${p.focus?`<p class="sm" style="margin:8px 0 0"><b>Focus:</b> ${esc(p.focus)}</p>`:''}
     ${canWrite?`<button data-pl="${esc(p.id)}" style="margin-top:10px;width:100%">Modifica giocatore</button>`:''}</article>`}).join('')}</div>
-  ${l.length?'':'<p class="mut">Nessun giocatore in rosa.</p>'}</section>${vPres(l)}`}
+  ${l.length?'':'<p class="mut">Nessun giocatore in rosa.</p>'}</section>${vStaff()}${vPres(l)}`}
+const STAFF0=[{nome:'Diego',ruolo:'Coach'},{nome:'Valentina',ruolo:'Assistente'},{nome:'Alessandro',ruolo:'Preparatore atletico'}];
+const staffL=()=>Array.isArray(S.cfg.staffTeam)&&S.cfg.staffTeam.length?S.cfg.staffTeam:STAFF0;
+function vStaff(){return `<section style="margin-top:22px"><div class="row"><h2 class="sp">Team · Staff</h2>${canWrite?'<button data-a="editstaff">Modifica</button>':''}</div>
+  <div class="stf">${staffL().map(x=>`<div class="stc"><b>${esc(x.nome)}</b><span>${esc(x.ruolo)}</span></div>`).join('')}</div></section>`}
+function editStaffT(){const L=staffL();form('Staff',[{k:'txt',l:'Una persona per riga: Nome - Ruolo',t:'area'}],{txt:L.map(x=>x.nome+' - '+x.ruolo).join('\n')},o=>{const st=String(o.txt||'').split('\n').map(r=>r.trim()).filter(Boolean).map(r=>{const i=r.search(/\s[-–·:]\s/);return i>0?{nome:r.slice(0,i).trim(),ruolo:r.slice(i+3).trim()}:{nome:r,ruolo:''}});return save('config','stagione',{...strip(S.cfg),staffTeam:st}).then(r=>r!==null)})}
 function vPres(l){const td=new Date().toISOString().slice(0,10),sd=S.sed.filter(x=>x.data&&x.data<=td);if(!sd.length||!l.length)return '';
   const al=sd.filter(x=>(x.tipo||'all')==='all'),pa=sd.filter(x=>x.tipo&&x.tipo!=='all'),mesi=[...new Set(al.map(x=>x.data.slice(0,7)))].sort();
   const MN=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'],mn=k=>MN[+k.slice(5,7)-1]+' '+k.slice(2,4);
@@ -983,7 +989,7 @@ $('#app').addEventListener('click',async e=>{const b=e.target.closest('button');
   else if(d.unpaste){const m=S.micro.find(x=>x.id===d.unpaste);if(m){await save('micro',m.id,{...strip(m),partita:null});toast('Dati tolti')}}
   else if(d.applyt){const [mid,tid]=d.applyt.split('|');const m=S.micro.find(x=>x.id===mid);if(m&&await save('micro',mid,{...strip(m),temaId:tid})!==null)toast('Tema applicato a '+m.nome)}
   else if(d.a==='cfg')editCfg();else if(d.a==='newmeso')editMeso();else if(d.a==='newmicro')editMicro();
-  else if(d.a==='newses')editSes(null,cur);else if(d.a==='newes')editEs();else if(d.a==='newpl')editPl();
+  else if(d.a==='newses')editSes(null,cur);else if(d.a==='newes')editEs();else if(d.a==='editstaff')editStaffT();else if(d.a==='newpl')editPl();
   else if(d.meso)editMeso(S.meso.find(x=>x.id===d.meso));else if(d.micro)editMicro(S.micro.find(x=>x.id===d.micro));
   else if(d.ses)editSes(S.sed.find(x=>x.id===d.ses));else if(d.es)editEs(S.es.find(x=>x.id===d.es));else if(d.pl)editPl(S.rosa.find(x=>x.id===d.pl));
   else if(d.copy){const s=S.sed.find(x=>x.id===d.copy);if(!s)return;const t=sedText(s);
