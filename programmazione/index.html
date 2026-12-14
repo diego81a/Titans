@@ -130,6 +130,7 @@ details.how{margin:6px 0 4px}details.how summary{cursor:pointer;color:var(--mut)
 .pcard button{margin-top:auto}
 .maps{display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);text-decoration:none;color:inherit}.maps .pin{flex:none}.maps .mtx{flex:1;display:flex;flex-direction:column;min-width:0;line-height:1.3}.maps .go{flex:none;font-weight:700;font-size:14px;color:#1a73e8}.mapsPin{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);text-decoration:none}
 .stf{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}.stc{background:var(--soft);border:1px solid var(--line);border-left:5px solid #f0832a;border-radius:12px;padding:12px 14px;display:grid}.stc b{font:700 22px 'Barlow Condensed',sans-serif}.stc span{color:var(--mut);font-size:14px}
+body.scoutFull header.top{display:none}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="manifest" href="manifest.json">
@@ -681,9 +682,10 @@ function showScout(t){document.body.classList.add('modeScout');$('#tt').textCont
   if(!f){f=document.createElement('iframe');f.id='scoutFr';f.title='Scout';f.allow='fullscreen';document.body.appendChild(f);f.src='../scout/?embed=1#'+t;const rt=()=>{if(document.body.classList.contains('scoutOn')){f=$('#scoutFr');top()}};window.addEventListener('resize',rt);window.addEventListener('orientationchange',()=>setTimeout(rt,300));window.visualViewport?.addEventListener('resize',rt)}
   else{try{if(f.contentWindow.location.hash!=='#'+t)f.contentWindow.location.hash=t}catch(e){f.src='../scout/?embed=1#'+t}}
   window.scrollTo(0,0);top()}
+window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&'scoutCompact' in e.data){const on=!!e.data.scoutCompact&&document.body.classList.contains('scoutOn');if(document.body.classList.contains('scoutFull')!==on){document.body.classList.toggle('scoutFull',on);window.dispatchEvent(new Event('resize'))}}});
 window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!SCV.includes(e.data.scoutView))return;const v=e.data.scoutView;if(location.hash!=='#scout-'+v){history.replaceState(null,'','#scout-'+v);document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#scout-'+v))}});
 function render(){
-  {const sv=scoutView();if(sv){showScout(sv);return}document.body.classList.remove('scoutOn','modeScout')}
+  {const sv=scoutView();if(sv){showScout(sv);return}document.body.classList.remove('scoutOn','modeScout','scoutFull')}
   const v=['stagione','settimana','esercizi','mentale','rosa'].includes(location.hash.slice(1))?location.hash.slice(1):'stagione';
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
   $('#tt').textContent=S.cfg.nome?'Programmazione '+S.cfg.nome.replace(/^stagione\s*/i,''):'Programmazione allenamenti';

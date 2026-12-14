@@ -119,6 +119,18 @@ body.compact .zg{gap:2px}body.compact .zb{min-height:30px;font-size:15px}
 body.compact .osq{min-height:28px;min-width:32px;font-size:13px}
 body.compact .orow{gap:3px}
 body.compact .log{display:none}
+@media (max-height:520px){body.compact .pbi{display:none}body.compact .pb.hp{grid-template-columns:auto minmax(0,1fr)}
+ body.compact .pb{min-height:30px;padding:1px 5px}body.compact .pb b{font-size:16px}body.compact .pb span{font-size:11px}body.compact .pb em{display:none}
+ body.compact .prw{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}body.compact .prw+.prw{padding-top:3px}
+ body.compact .pad,body.compact .pad.z{grid-template-columns:minmax(0,1.05fr) minmax(0,.85fr) minmax(0,1.25fr);gap:6px;margin-top:4px}
+ body.compact .pcol{grid-column:1;grid-row:1/span 2}body.compact .zcol{grid-column:2;grid-row:1}body.compact .right{grid-column:3;grid-row:1/span 2;gap:3px}body.compact .ocol{grid-column:2;grid-row:2}
+ body.compact .pad:not(.z) .right{grid-column:2/span 2}
+ body.compact .zcol .court{max-width:none}body.compact .zb{min-height:22px;font-size:12px}
+ body.compact .fb{min-height:30px;font-size:14px}body.compact .rb{min-height:32px}body.compact .rb b{font-size:18px}body.compact .rb span{display:none}
+ body.compact .mw button{min-height:28px;font-size:11px}body.compact .gen button{min-height:28px;font-size:11px}
+ body.compact .sb button,body.compact nav button,body.compact .cmp{min-height:26px;font-size:12px}body.compact .sc b{font-size:18px}
+ body.compact .board{padding:2px 4px 4px}body.compact h2{font-size:10px;margin:0 0 1px}body.compact .vbar{display:none}
+ body.compact .osq{min-height:24px;min-width:26px;font-size:11px}}
 body.compact .lu{margin-top:6px;padding:8px}body.compact .lu .pb{min-height:44px}
 .mw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mw button{min-height:52px;border:0;font-size:16px;padding:4px;line-height:1.15}
 .pad2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media(max-width:640px){.pad2{grid-template-columns:1fr}}
@@ -467,7 +479,8 @@ function vLive(){
  <div class="ctl"><label class="tog"><input type="checkbox" data-in="auto"${autoPt?' checked':''}> Punti auto</label><button data-act="undo">Annulla</button><button data-act="redo"${REDO.length&&REDO[REDO.length-1].id===L.id&&REDO[REDO.length-1].s===L.cur?'':' disabled'}>Ripristina</button>${L.cur===0?'<button data-act="ask" data-v="opp">Avversari</button>':''}<button data-act="ask" data-v="video">Video</button>${reopen}<button data-act="ask" data-v="set">Fine set</button><button data-act="ask" data-v="match">Fine partita</button></div></div>`;
  let box='';
  if(ask==='set')box=`<div class="ask">Chiudere il set ${L.cur+1} sul ${cs.us}-${cs.them}? Potrai riaprirlo finché il set successivo è vuoto.<button class="pri" data-act="confirm">Sì</button><button data-act="cancel">No</button></div>`;
- else if(ask==='match')box=`<div class="ask">Chiudere e archiviare la partita? Potrai riaprirla dallo Storico.<button class="pri" data-act="confirm">Sì</button><button data-act="cancel">No</button></div>`;
+ else if(ask==='match')box=`<div class="ask">Chiudere e archiviare la partita? Potrai riaprirla dallo Storico.<button class="pri" data-act="confirm">Sì, salva</button><button class="danger" data-act="nosave">Non salvare</button><button data-act="cancel">Indietro</button></div>`;
+ else if(ask==='nosave')box=`<div class="ask">La partita verrà <b>cancellata</b> e non comparirà nello Storico né nelle statistiche. Confermi?<button class="danger" data-act="nosave2">Sì, cancella</button><button data-act="cancel">Indietro</button></div>`;
  else if(ask==='opp')box=`<div class="lu"><h2>Giocatori avversari</h2><p class="note">Inserisci fino a 13 numeri di maglia (facoltativo). Lascia vuote le caselle che non ti servono.</p>${oppInputs()}<div class="row"><button class="pri" data-act="saveopp">Salva</button><button data-act="cancel">Annulla</button></div></div>`;
  else if(ask==='arb'){const lt=setT(L,L.cur).filter(t=>!t.x).slice(-1)[0],rv=lt&&lt.pt&&lt.g!=='AR'?lt.pt:0;
   box=`<div class="ask">Errore arbitro: a chi è stato dato il punto?<button data-act="arb" data-v="1">A noi</button><button data-act="arb" data-v="-1">A loro</button><button data-act="cancel">Annulla</button></div>`}
@@ -788,7 +801,7 @@ function vGioc(){
 }
 function canonImp(){const byN={};S.roster.forEach(r=>{byN[String(r.num)]=r});S.matches.forEach(m=>{if(!m.imp)return;(m.touches||[]).forEach(t=>{if(t.p&&String(t.p).startsWith('imp-n')){const r=byN[String(t.n)];if(r){t.p=r.id;t.nm=r.name}}})})}
 function render(){
- canonImp();chData=null;CHS={};if(EMB){try{if(location.hash!=='#'+view)history.replaceState(null,'','#'+view);parent.postMessage({scoutView:view},location.origin)}catch(e){}}
+ canonImp();chData=null;CHS={};if(EMB){try{parent.postMessage({scoutCompact:compact&&view==='live'},location.origin)}catch(e){}}if(EMB){try{if(location.hash!=='#'+view)history.replaceState(null,'','#'+view);parent.postMessage({scoutView:view},location.origin)}catch(e){}}
  const tabs=[['live','Partita'],['stats','Statistiche'],['tatt','Tattica'],['gioc','Giocatori'],['rosa','Rosa'],['storico','Storico']];
  const v={live:vLive,stats:vStats,tatt:vTatt,gioc:vGioc,rosa:vRosa,storico:vStorico}[view]();
  document.body.classList.toggle('compact',compact);
@@ -832,6 +845,8 @@ root.addEventListener('click',e=>{
  else if(a==='addp'){S.roster.push({id:uid(),num:'',name:'',role:'Schiacciatore'});rosterDirty=true}
  else if(a==='delp'){S.roster=S.roster.filter(p=>p.id!==id);rosterDirty=true}
  else if(a==='saverosa'){S.roster=S.roster.filter(p=>String(p.name).trim()||String(p.num).trim());rosterDirty=false;saveRoster();toast(DB?'Rosa salvata':'Rosa salvata su questo dispositivo')}
+ else if(a==='nosave'){ask='nosave'}
+ else if(a==='nosave2'){if(L){const id=L.id;S.matches=S.matches.filter(m=>m.id!==id);pick=[];pickServe=null;pickSP=null;pickSet=null;pickOpp=Array(13).fill('');ask=null;filt={m:'auto',s:'all'};backup();if(DB)DB.doc('partite/'+id).delete().catch(()=>{});toast('Partita non salvata')}}
  else if(a==='cancelm'){if(L&&L.cur===0&&!(L.touches||[]).length){const id=L.id;S.matches=S.matches.filter(m=>m.id!==id);pick=[];pickServe=null;pickSP=null;pickSet=null;pickOpp=Array(13).fill('');ask=null;filt={m:'auto',s:'all'};backup();if(DB)DB.doc('partite/'+id).delete().catch(()=>{});toast('Partita annullata')}}
  else if(a==='impold'){window.__scoutImport&&window.__scoutImport()}
  else if(a==='pickfix'){const c=(window.__CAL||[]).find(x=>x.data===v);if(c){pickFix=c;render();const o=$('#opp'),d=$('#mdate');if(o)o.value=c.avv;if(d)d.value=c.data}}
