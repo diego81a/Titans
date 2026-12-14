@@ -278,7 +278,7 @@ const tlRows=s=>{const pid=myPid(),mine=myView(s),mie=new Set(((S.scheda&&S.sche
      if(my.length){show=[[my.filter(o=>o.sd==='prep'),'prep'],[my.filter(o=>o.sd==='tec'),'tec']];g='lavoro per te'}
      else if(inA||inB){const atl=(inA&&!par)||(inB&&par);show=atl?[[P_,'prep']]:[[T_,'tec']];g=(inA?'gruppo A':'gruppo B')+(atl?' · atletico':' · tecnico')}}}
    else g=t.brief?'briefing, tutti':'tutti insieme';
-   const lines=show.flatMap(([a,sd])=>a.map(o=>`<div class="tli"><span class="tag ${o.r.solo?'me':sd}">${o.r.solo?'TU':sd==='prep'?'ATL':'TEC'}</span><span>${o.r.min&&o.r.min!=t.min?`<span class="mut sm">${esc(o.r.min)}'</span> `:''}${cellBtn(s,o.r,o.i,o.sd)}</span></div>`)).join('');
+   const lines=show.flatMap(([a,sd])=>a.map(o=>`<div class="tli"><span class="tag ${o.r.solo?'me':sd}">${o.r.solo?(mine?'TU':'PERS'):sd==='prep'?'ATL':'TEC'}</span><span>${o.r.min&&o.r.min!=t.min?`<span class="mut sm">${esc(o.r.min)}'</span> `:''}${cellBtn(s,o.r,o.i,o.sd)}</span></div>`)).join('');
    return lines?`<li><span class="tm">${t.min?t.min+"'":''}</span><div><div class="tg">${esc(g)}</div>${lines}</div></li>`:''}).join('');
   return `<ol class="tl${mine?' mine':''}">${items}</ol>`};
 function presBox(s){if(s.tipo==='riposo')return '';const o=presOf(s.id),mine=myDoc()?.risposte?.[s.id]==='no',past=s.data<today,n=S.rosa.length;
