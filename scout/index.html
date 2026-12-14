@@ -304,10 +304,12 @@ const userNs={
 };
 window.claude={use:async name=>{await ready;if(name==='db')return fs;if(name==='user')return userNs;if(name==='downloads')return {save:async({filename,data})=>{const u=URL.createObjectURL(data);const a=document.createElement('a');a.href=u;a.download=filename||'file';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000)}};return null}};
 const gate=document.createElement('div');gate.id='gate';
-const show=(msg,err)=>{gate.innerHTML=`<div class="box"><img src="icon-180.png" alt=""><h1>Scout Titans</h1><p>${msg}</p>${err?`<p class="err">${err}</p>`:''}<button id="gIn">Accedi con Google</button></div>`;
+const INAPP=/FBAN|FBAV|Instagram|Line\/|WhatsApp|Telegram|GSA\//i.test(navigator.userAgent||'');
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='gCopy'){const u=location.href.split('#')[0];try{navigator.clipboard.writeText(u).then(()=>{e.target.textContent='Link copiato ✓ · incollalo in Safari'},()=>prompt('Copia questo link e aprilo in Safari',u))}catch(x){prompt('Copia questo link e aprilo in Safari',u)}}});
+const show=(msg,err)=>{if(!err&&INAPP)err='Sei dentro un’altra app (WhatsApp, Instagram…): qui l’accesso con Google può non funzionare. Tocca ⋯ o la bussola → <i>Apri in Safari</i>.<br><button type="button" id="gCopy" style="margin-top:8px">Copia il link</button>';gate.innerHTML=`<div class="box"><img src="icon-180.png" alt=""><h1>Scout Titans</h1><p>${msg}</p>${err?`<p class="err">${err}</p>`:''}<button id="gIn">Accedi con Google</button></div>`;
   if(!gate.isConnected){if(document.body)document.body.appendChild(gate);else document.addEventListener('DOMContentLoaded',()=>document.body.appendChild(gate))}document.getElementById('gIn').onclick=login};
 async function login(){const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
-  try{await auth.signInWithPopup(p)}catch(e){if(e&&/popup|operation-not-supported/.test(e.code||''))try{await auth.signInWithRedirect(p)}catch(e2){show('Accedi per continuare.','Accesso non riuscito: '+(e2.code||e2.message))}else show('Accedi per continuare.','Accesso non riuscito: '+(e&&(e.code||e.message)))}}
+  try{await auth.signInWithPopup(p)}catch(e){const c=(e&&e.code)||'';if(/popup-closed|cancelled-popup/.test(c))show('Accedi per continuare.','');else show('Accedi per continuare.','<b>L’accesso con Google non si apre qui dentro.</b><br>Apri il link direttamente in <b>Safari</b> (o Chrome): se sei dentro WhatsApp/Instagram tocca la bussola o ⋯ in basso → <i>Apri in Safari</i>.<br><button type="button" id="gCopy" style="margin-top:8px">Copia il link</button>')}}
 
 // ===== Correzione una tantum: Cisano 11/12, set 3 (richiesta di Diego) =====
 async function fixCisano(){try{const ref=fs.doc('partite/mxjepsw7k3jg'),d=await ref.get();if(!d.exists)return;const m=d.data();if((m.fixes||[]).includes('cisano-rd1'))return;
