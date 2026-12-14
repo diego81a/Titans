@@ -227,10 +227,10 @@ th{font-size:14px;color:var(--mute);font-weight:600}tr.team td{font-weight:700;b
 .stg h2{font-size:22px;color:var(--ink);font-family:"Barlow Condensed",sans-serif}
 .note{font-size:14px;color:var(--mute)}
 .hist{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
-.hist li{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:10px;align-items:center;background:var(--card);padding:10px 14px;border-radius:12px}
+.hist li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--card);padding:8px 10px 8px 14px;border-radius:12px}.hist .hb{display:flex;gap:4px}.hist .hb button{min-width:40px;min-height:40px;padding:0 8px;font-size:18px;line-height:1}.hist .hb button.del{font-size:14px;font-weight:700}.hist li b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hist li .mute{font-size:13px}
 .hist li div{display:grid}.hist strong{font-size:28px}
 .win{color:#12924f}.loss{color:#d32f2f}
-@media(max-width:600px){.hist li{grid-template-columns:minmax(0,1fr) auto}}
+@media(max-width:600px){.hist li{grid-template-columns:minmax(0,1fr) auto auto;gap:6px}.hist strong{font-size:22px}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,40px);opacity:0;background:#16191c;color:#fff;padding:10px 16px;border-radius:10px;transition:.25s;pointer-events:none;z-index:9}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .cmp.inst{margin-left:8px}.inst+.sync{margin-left:8px}
@@ -734,7 +734,7 @@ function vStorico(){
  const ms=doneM().reverse(),impB=window.__scoutImport?'<p style="margin-top:14px"><button data-act="impold">Importa dati dalla vecchia app</button></p>':'';
  if(!ms.length)return `<section class="band"><h1>Storico partite</h1><p class="empty">Nessuna partita archiviata. A fine gara premi "Fine partita" e la trovi qui.</p>${impB}</section>`;
  return `<section class="band"><h1>Storico partite</h1><ul class="hist">${ms.map(m=>{const sw=(m.sets||[]).filter(s=>s.us+s.them>0);let w=sw.filter(s=>s.us>s.them).length,l=sw.length-w;if(m.imp&&m.res){w=+m.res.us||0;l=+m.res.them||0}
- return `<li><div><b>vs ${esc(m.opp)}</b><span class="mute">${fd(m.date)} · ${m.imp?'importata dal foglio (totali, senza fasi e sequenze)':sw.map(s=>s.us+'-'+s.them).join(', ')}</span></div><strong class="${w>l?'win':'loss'}">${w}-${l}</strong><button data-act="see" data-id="${esc(m.id)}">Statistiche</button>${m.imp?'':`<button data-act="reopenm" data-id="${esc(m.id)}">Riapri</button>`}${ask==='del:'+m.id?`<button class="danger" data-act="del" data-id="${esc(m.id)}">Conferma</button>`:`<button class="ghost" data-act="askdel" data-id="${esc(m.id)}">Elimina</button>`}</li>`}).join('')}</ul>${impB}</section>`;
+ return `<li><div><b>vs ${esc(m.opp)}</b><span class="mute">${fd(m.date)} · ${m.imp?'importata (solo totali)':sw.map(s=>s.us+'-'+s.them).join(' · ')}</span></div><strong class="${w>l?'win':'loss'}">${w}-${l}</strong><span class="hb"><button data-act="see" data-id="${esc(m.id)}" aria-label="Statistiche" title="Statistiche">📊</button>${m.imp?'':`<button data-act="reopenm" data-id="${esc(m.id)}" aria-label="Riapri" title="Riapri">↺</button>`}${ask==='del:'+m.id?`<button class="danger del" data-act="del" data-id="${esc(m.id)}">Elimina?</button>`:`<button class="ghost" data-act="askdel" data-id="${esc(m.id)}" aria-label="Elimina" title="Elimina">✕</button>`}</span></li>`}).join('')}</ul>${impB}</section>`;
 }
 function allPlayers(){const m=new Map();S.roster.forEach(p=>m.set(p.id,{id:p.id,num:p.num,name:p.name,role:p.role,inR:1}));
  S.matches.forEach(M=>(M.touches||[]).forEach(t=>{if(t.p&&t.f&&!m.has(t.p))m.set(t.p,{id:t.p,num:t.n,name:t.nm,role:''})}));return [...m.values()].sort(sortP)}
