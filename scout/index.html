@@ -304,6 +304,11 @@ auth.onAuthStateChanged(async u=>{
   if(!started){started=true;resolveReady();
     const b=document.createElement('button');b.id='fbOut';b.textContent='Esci';b.title=u.email||'';b.onclick=async()=>{await auth.signOut();location.reload()};document.body.appendChild(b);
     try{fs0.collection('sq_calendario').onSnapshot(q=>{window.__CAL=q.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c&&c.data&&c.avv).sort((a,b)=>(a.data+(a.ora||'')).localeCompare(b.data+(b.ora||'')));window.dispatchEvent(new Event('scoutcal'))},()=>{})}catch(e){}
+    try{let SED=null,ROS=null;const bf=()=>{if(!SED||!ROS)return;const num={};ROS.forEach(r=>{num[r.id]=r.numero});const F={};
+      SED.forEach(x=>{if(!['casa','fuori','partita'].includes(x.tipo)||!x.data)return;const f=(x.formazioni||[]).find(z=>z&&['p1','p2','p3','p4','p5','p6'].some(k=>z[k]));if(!f)return;
+        const pos={};['p1','p2','p3','p4','p5','p6'].forEach(k=>{if(f[k]&&num[f[k]]!=null)pos[k]=String(num[f[k]])});F[x.data]={pos,lib:f.lib&&num[f.lib]!=null?String(num[f.lib]):''}});
+      window.__FORM=F;window.dispatchEvent(new Event('scoutform'))};
+     fs.collection('sedute').onSnapshot(q=>{SED=q.docs.map(d=>d.data());bf()},()=>{});fs.collection('rosa').onSnapshot(q=>{ROS=q.docs.map(d=>({id:d.id,...d.data()}));bf()},()=>{})}catch(e){}
     window.__calRes=(date,res,sets)=>{const c=(window.__CAL||[]).find(x=>x.data===date);if(!c||!res||!(res[0]+res[1]))return;if(c.ris&&c.ris[0]===res[0]&&c.ris[1]===res[1]&&JSON.stringify(c.parz||[])===JSON.stringify(sets||[]))return;fs0.doc('sq_calendario/'+c.id).set({ris:res,parz:sets||[]},{merge:true}).catch(()=>{})};
     if((u.email||'').toLowerCase()===OWNER)checkImport()}
 });
@@ -361,6 +366,7 @@ try{const o=JSON.parse(localStorage.getItem('scout-pallavolo-stato')||'null');if
 let TCK={};try{TCK=JSON.parse(localStorage.getItem('scout-tattica')||'{}')||{}}catch(e){TCK={}}
 let instOK=false,DK=null,secT=false,frT=false,REDO=[],unlF=null,selP=null,chMode='eff',chData=null,chHide={},gSel='all';
 let compact=false;try{compact=localStorage.getItem('scout-compact')==='1'}catch(e){}
+window.addEventListener('scoutform',()=>{try{const L=liveM();if(L&&L.cur===0&&!(L.touches||[]).length&&!pick.length&&L.sets[0].court===null){pickSet=null;if(!busyTyping())render()}}catch(e){}});
 window.addEventListener('scoutcal',()=>{try{if(view==='live'&&!liveM()&&!busyTyping())render()}catch(e){}});
 let view='live';const EMB=new URLSearchParams(location.search).has('embed')&&window.parent!==window;const hv=()=>{const h=location.hash.slice(1);if(['live','stats','tatt','gioc','rosa','storico'].includes(h))view=h};if(EMB){hv();document.documentElement.classList.add('emb');window.addEventListener('hashchange',()=>{const o=view;hv();if(view!==o){ask=null;render()}})}
 let sel={p:null,f:null},autoPt=true,ask=null,toastT,DB=null,DL=null,sync='wait',rosterDirty=false;
@@ -430,7 +436,8 @@ function oppSq(L,act,isOn,dis){const o=L.opps||[];if(!o.length)return `<button c
  return o.map(n=>`<button class="osq${isOn(n)?' on':''}" data-act="${act}" data-v="${esc(n)}"${dis?' disabled':''}>${esc(n)}</button>`).join('')}
 function vLineup(L){
  const k=L.id+':'+L.cur;
- if(pickSet!==k){pickSet=k;const pv=L.sets[L.cur-1];pick=pv&&pv.start?pv.start.filter(id=>pl(id)):[];pickServe=pv&&pv.first?(pv.first==='us'?'them':'us'):null;pickSP=pv&&pv.sp?pv.sp:null;pickOpp=oppSlots(L)}
+ if(pickSet!==k){pickSet=k;const pv=L.sets[L.cur-1];pick=pv&&pv.start?pv.start.filter(id=>pl(id)):[];pickServe=pv&&pv.first?(pv.first==='us'?'them':'us'):null;pickSP=pv&&pv.sp?pv.sp:null;pickOpp=oppSlots(L);
+  if(!pv){const F=(window.__FORM||{})[L.date];if(F){const byN=n=>S.roster.find(r=>String(r.num)===String(n));const ids=[];Object.entries(F.pos).forEach(([kk,n])=>{const r=byN(n);if(r){ids.push(r.id);if(r.role==='Palleggiatore')pickSP=+kk.slice(1)}});const lb=F.lib&&byN(F.lib);if(lb)ids.push(lb.id);pick=[...new Set(ids)];if(pick.length)toast('Formazione proposta dalla Programmazione')}}}
  const n=pick.length;
  return `<div class="lu"><h2>Formazione titolare · Set ${L.cur+1}</h2><p class="note">Tocca i 7 titolari (6 + libero, oppure 6 se giochi senza libero). Selezionati: <b>${n}</b>/7${L.cur>0&&n?' · è proposta la formazione del set precedente':''}</p>${grid(S.roster.slice(),'pick',p=>pick.includes(p.id),L.sets[L.cur])}${L.cur===0?`<h2 style="margin-top:14px">Giocatori avversari <span class="mute">(facoltativo, fino a 13)</span></h2>${oppInputs()}`:''}<h2 style="margin-top:14px">Batte per primo</h2><div class="srvp"><button class="${pickServe==='us'?'on':''}" data-act="pserve" data-v="us">Noi</button><button class="${pickServe==='them'?'on':''}" data-act="pserve" data-v="them">Loro</button></div><h2 style="margin-top:14px">Palleggiatore in posizione <span class="mute">(rotazione di partenza, serve per l'analisi per rotazione)</span></h2><div class="srvp">${[1,6,5,4,3,2].map(k=>`<button class="${pickSP===k?'on':''}" data-act="psp" data-v="${k}">P${k}</button>`).join('')}</div><div class="row"><button class="pri big" data-act="lineup"${n>=6&&n<=7&&pickServe?'':' disabled'}>Conferma formazione</button>${L.cur===0&&!(L.touches||[]).length?'<button class="big" data-act="cancelm">Annulla</button>':''}${n>=6&&n<=7&&!pickServe?'<span class="note">Scegli chi batte per primo</span>':''}</div></div>`;
 }
