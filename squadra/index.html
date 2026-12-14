@@ -439,7 +439,7 @@ function detCell(sid,i,sd){const s=S.sed.find(x=>x.id===sid),r=s?normRows(s.righ
   $('#pn').innerHTML=`<h2>${esc(cellT(r,sd)||'Esercizio')}</h2><div class="row" style="gap:6px;margin:8px 0">${r.fase?`<span class="chip">${esc(r.fase)}</span>`:''}${r.min?`<span class="chip">${esc(r.min)}'</span>`:''}<span class="chip">${sd==='prep'?'Atletico · '+esc(P()):'Tecnico · '+esc(A())}</span></div>
   ${es&&typeof es.foto==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(es.foto)?`<div class="foto"><img src="${esc(es.foto)}" alt="Immagine dell'esercizio"></div>`:''}${hasDraw(d)?`<div class="court">${courtSvg(d.items)}</div>`:''}<p class="desc">${desc?esc(desc):'<span class="mut">Lo spiegheremo in palestra.</span>'}</p>${note?`<div class="warn"><b>Per questa seduta:</b> ${esc(note)}</div>`:''}<div class="row" style="margin-top:14px"><span class="sp"></span><button id="cx">Chiudi</button></div>`;
   $('#ov').classList.add('on');$('#cx').onclick=()=>$('#ov').classList.remove('on')}
-function render(){if(!S.pv){render0();try{notifCard()}catch(e){}try{avvisiCard()}catch(e){}try{$('#app').insertAdjacentHTML('beforeend','<p class="ver">Versione 14.12 · 15:30</p>')}catch(e){}return}
+function render(){if(!S.pv){render0();try{notifCard()}catch(e){}try{avvisiCard()}catch(e){}try{$('#app').insertAdjacentHTML('beforeend','<p class="ver">Versione 14.12 · 15:45</p>')}catch(e){}return}
   const sv={owner:S.owner,scheda:S.scheda,focus:S.focus,abb:S.abb,me,confirmed:S.confirmed,pres:S.pres};
   S.owner=false;S.scheda=S.pv.scheda;S.focus=S.pv.focus;S.abb={ok:true,pid:S.pv.pid};S.confirmed=true;me=S.pv.uid||'__anteprima';
   if(!S.pres.some(d=>d.id===me))S.pres=[...S.pres,{id:me,pid:S.pv.pid,risposte:{}}];

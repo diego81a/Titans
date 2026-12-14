@@ -72,7 +72,7 @@ export default {
         const r = await fetch(`https://fcm.googleapis.com/v1/projects/${PROJECT}/messages:send`, {
           method: 'POST', headers: { ...H, 'Content-Type': 'application/json' },
           body: JSON.stringify({ message: { token: d.token, notification: { title: String(titolo || 'Titans').slice(0, 60), body },
-            webpush: { fcm_options: { link: APP_URL }, notification: { icon: APP_URL + 'icon-192.png' } } } })
+            webpush: { notification: { icon: APP_URL + 'icon-192.png' } } } })
         });
         if (r.ok) { ok++; return; }
         ko++;
