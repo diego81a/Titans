@@ -390,6 +390,7 @@ let TCK={};try{TCK=JSON.parse(localStorage.getItem('scout-tattica')||'{}')||{}}c
 let instOK=false,DK=null,secT=false,frT=false,REDO=[],unlF=null,selP=null,chMode='eff',chData=null,chHide={},gSel='all';
 let compact=false;try{compact=localStorage.getItem('scout-compact')==='1'}catch(e){}
 window.addEventListener('scoutform',()=>{try{const L=liveM();if(L&&L.cur===0&&!(L.touches||[]).length&&!pick.length&&L.sets[0].court===null){pickSet=null;if(!busyTyping())render()}}catch(e){}});
+if(window.parent!==window&&/[?&]embed/.test(location.search)){let lt=null;window.addEventListener('scroll',()=>{const t=(window.scrollY||0)<40;if(t!==lt){lt=t;try{parent.postMessage({scoutTop:t},location.origin)}catch(e){}}},{passive:true})}
 window.addEventListener('scoutcal',()=>{try{if(view==='live'&&!liveM()&&!busyTyping())render()}catch(e){}});
 let view='live';const EMB=new URLSearchParams(location.search).has('embed')&&window.parent!==window;const hv=()=>{const h=location.hash.slice(1);if(['live','stats','tatt','gioc','rosa','storico'].includes(h))view=h};if(EMB){hv();document.documentElement.classList.add('emb');window.addEventListener('hashchange',()=>{const o=view;hv();if(view!==o){ask=null;render()}})}
 let sel={p:null,f:null},autoPt=true,ask=null,toastT,DB=null,DL=null,sync='wait',rosterDirty=false;
@@ -812,7 +813,7 @@ function vGioc(){
 }
 function canonImp(){const byN={};S.roster.forEach(r=>{byN[String(r.num)]=r});S.matches.forEach(m=>{if(!m.imp)return;(m.touches||[]).forEach(t=>{if(t.p&&String(t.p).startsWith('imp-n')){const r=byN[String(t.n)];if(r){t.p=r.id;t.nm=r.name}}})})}
 function render(){
- canonImp();chData=null;CHS={};document.documentElement.classList.toggle('nolive',view!=='live');if(EMB){try{parent.postMessage({scoutCompact:compact&&view==='live'},location.origin)}catch(e){}}if(EMB){try{if(location.hash!=='#'+view)history.replaceState(null,'','#'+view);parent.postMessage({scoutView:view},location.origin)}catch(e){}}
+ canonImp();chData=null;CHS={};document.documentElement.classList.toggle('nolive',view!=='live');if(EMB){try{parent.postMessage({scoutCompact:compact&&view==='live',scoutLive:view==='live',scoutTop:(window.scrollY||0)<40},location.origin)}catch(e){}}if(EMB){try{if(location.hash!=='#'+view)history.replaceState(null,'','#'+view);parent.postMessage({scoutView:view},location.origin)}catch(e){}}
  const tabs=[['live','Partita'],['stats','Statistiche'],['tatt','Tattica'],['gioc','Giocatori'],['rosa','Rosa'],['storico','Storico']];
  const v={live:vLive,stats:vStats,tatt:vTatt,gioc:vGioc,rosa:vRosa,storico:vStorico}[view]();
  document.body.classList.toggle('compact',compact);

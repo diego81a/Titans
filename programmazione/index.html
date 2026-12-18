@@ -754,7 +754,9 @@ function showScout(t){document.body.classList.add('modeScout');$('#tt').textCont
   if(!f){f=document.createElement('iframe');f.id='scoutFr';f.title='Scout';f.allow='fullscreen';document.body.appendChild(f);f.src='../scout/?embed=1#'+t;const rt=()=>{if(document.body.classList.contains('scoutOn')){f=$('#scoutFr');top()}};window.addEventListener('resize',rt);window.addEventListener('orientationchange',()=>setTimeout(rt,300));window.visualViewport?.addEventListener('resize',rt)}
   else{try{if(f.contentWindow.location.hash!=='#'+t)f.contentWindow.location.hash=t}catch(e){f.src='../scout/?embed=1#'+t}}
   window.scrollTo(0,0);top()}
-window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&'scoutCompact' in e.data){const on=!!e.data.scoutCompact&&document.body.classList.contains('scoutOn');if(document.body.classList.contains('scoutFull')!==on){document.body.classList.toggle('scoutFull',on);window.dispatchEvent(new Event('resize'))}}});
+const SCF={compact:false,live:false,top:true};const scFull=()=>{const land=window.innerWidth>window.innerHeight;const on=document.body.classList.contains('scoutOn')&&SCF.live&&(SCF.compact||(land&&!SCF.top));if(document.body.classList.contains('scoutFull')!==on){document.body.classList.toggle('scoutFull',on);window.dispatchEvent(new Event('resize'))}};
+window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;let ch=false;if('scoutCompact' in e.data){SCF.compact=!!e.data.scoutCompact;ch=true}if('scoutLive' in e.data){SCF.live=!!e.data.scoutLive;ch=true}if('scoutTop' in e.data){SCF.top=!!e.data.scoutTop;ch=true}if(ch)scFull()});
+window.addEventListener('orientationchange',()=>setTimeout(scFull,300));
 window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!SCV.includes(e.data.scoutView))return;const v=e.data.scoutView;if(location.hash!=='#scout-'+v){history.replaceState(null,'','#scout-'+v);document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#scout-'+v))}});
 function render(){
   {const sv=scoutView();if(sv){showScout(sv);return}document.body.classList.remove('scoutOn','modeScout','scoutFull')}
