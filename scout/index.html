@@ -983,7 +983,7 @@ function connect(db){
   if(!q.metadata.fromCache){clearTimeout(timer);if(sync==='wait')setSync('ok')}
   const ids=new Set();
   q.docs.forEach(d=>{const r=d.data();if(!r||!r.id)return;ids.add(r.id);const loc=S.matches.find(m=>m.id===r.id);
-   if(!loc)S.matches.push(expImp(Object.assign(clone(r),{synced:true})));else{if((r.rev||0)>(loc.rev||0)){Object.assign(loc,clone(r));expImp(loc)}loc.synced=true}});
+   if(!loc)S.matches.push(expImp(Object.assign(clone(r),{synced:true})));else{const nt=x=>(x.touches||[]).length;const srvNewer=(r.rev||0)>(loc.rev||0)||(r.done&&!loc.done&&!pend['partite/'+r.id])||(!pend['partite/'+r.id]&&(r.upd||0)>(loc.upd||0)&&nt(r)>=nt(loc));if(srvNewer){for(const k of Object.keys(loc))if(!(k in r))delete loc[k];Object.assign(loc,clone(r));expImp(loc)}loc.synced=true}});
   if(!q.metadata.fromCache&&!q.metadata.hasPendingWrites){
    S.matches=S.matches.filter(m=>ids.has(m.id)||!m.synced);
    S.matches.forEach(m=>{if(!ids.has(m.id)&&!pend['partite/'+m.id])saveMatch(m)})}
