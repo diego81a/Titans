@@ -109,6 +109,9 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 const OWNER='diego.comelit@gmail.com';
 firebase.initializeApp({apiKey:"AIzaSyCye0Nm4w2vIR5LchY7KWqOBF6cBU_dysk",authDomain:"titans-44b54.firebaseapp.com",projectId:"titans-44b54",storageBucket:"titans-44b54.firebasestorage.app",messagingSenderId:"595449696218",appId:"1:595449696218:web:a7edb0c16985c90de5fae3"});
 const auth=firebase.auth(),fs0=firebase.firestore();
+// Al ritorno in primo piano (iPhone/iPad sospendono le app in background) forza la riconnessione per avere i dati aggiornati
+(()=>{let hid=0;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){hid=Date.now();return}if(Date.now()-hid<3000)return;try{fs0.disableNetwork().then(()=>fs0.enableNetwork()).catch(()=>{})}catch(e){}});
+ window.addEventListener('online',()=>{try{fs0.enableNetwork().catch(()=>{})}catch(e){}})})();
 try{fs0.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 (function(){const KEY='titans-install-squadra';let deferred=null;
  const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
