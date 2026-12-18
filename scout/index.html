@@ -312,6 +312,12 @@ async function login(){const p=new firebase.auth.GoogleAuthProvider();p.setCusto
   try{await auth.signInWithPopup(p)}catch(e){const c=(e&&e.code)||'';if(/popup-closed|cancelled-popup/.test(c))show('Accedi per continuare.','');else show('Accedi per continuare.','<b>L’accesso con Google non si apre qui dentro.</b><br>Apri il link direttamente in <b>Safari</b> (o Chrome): se sei dentro WhatsApp/Instagram tocca la bussola o ⋯ in basso → <i>Apri in Safari</i>.<br><button type="button" id="gCopy" style="margin-top:8px">Copia il link</button>')}}
 
 // ===== Correzione una tantum: Cisano 11/12, set 3 (richiesta di Diego) =====
+
+// ===== Correzione una tantum: Bottanuco 18/12, set 2: ricezioni di Fra Zanini (25) -> Pavo (8) =====
+async function fixBott(){try{const q=await fs0.collection('partite').where('date','==','2026-12-18').get();for(const d0 of q.docs){const ref=fs.doc('partite/'+d0.id),d=await ref.get();const m=d.data();if(!m||(m.fixes||[]).includes('bott-r25-8'))continue;
+  const T=m.touches||[];const idx=T.map((t,k)=>t.f==='R'&&t.s===1&&String(t.n)==='25'?k:-1).filter(k=>k>=0);if(idx.length!==2)continue;
+  const ro=(await fs.doc('squadra/rosa').get()).data()||{};const pv=(ro.players||[]).find(p=>String(p.num)==='8');if(!pv)continue;
+  idx.forEach(k=>{T[k]={...T[k],p:pv.id,n:'8',nm:pv.name}});await ref.set({...m,touches:T,rev:(+m.rev||0)+1,upd:Date.now(),fixes:[...(m.fixes||[]),'bott-r25-8']})}}catch(e){}}
 async function fixCisano(){try{const ref=fs.doc('partite/mxjepsw7k3jg'),d=await ref.get();if(!d.exists)return;const m=d.data();if((m.fixes||[]).includes('cisano-rd1'))return;
   const T=m.touches||[];const one=f=>{const i=T.map((t,k)=>f(t)?k:-1).filter(k=>k>=0);return i.length===1?i[0]:-1};
   const a=one(t=>t.f==='A'&&String(t.n)==='15'&&t.s===2&&t.us===9&&t.them===7&&t.r==='/'),r1=one(t=>t.f==='R'&&String(t.n)==='17'&&t.s===2&&t.us===9&&t.them===7),r2=one(t=>t.f==='R'&&String(t.n)==='17'&&t.s===2&&t.us===23&&t.them===23);
@@ -331,7 +337,7 @@ auth.onAuthStateChanged(async u=>{
         const pos={};['p1','p2','p3','p4','p5','p6'].forEach(k=>{if(f[k]&&num[f[k]]!=null)pos[k]=String(num[f[k]])});F[x.data]={pos,lib:f.lib&&num[f.lib]!=null?String(num[f.lib]):''}});
       window.__FORM=F;window.dispatchEvent(new Event('scoutform'))};
      fs.collection('sedute').onSnapshot(q=>{SED=q.docs.map(d=>d.data());bf()},()=>{});fs.collection('rosa').onSnapshot(q=>{ROS=q.docs.map(d=>({id:d.id,...d.data()}));bf()},()=>{})}catch(e){}
-    fixCisano();
+    fixCisano();fixBott();
     window.__calRes=(date,res,sets)=>{const c=(window.__CAL||[]).find(x=>x.data===date);if(!c||!res||!(res[0]+res[1]))return;if(c.ris&&c.ris[0]===res[0]&&c.ris[1]===res[1]&&JSON.stringify(c.parz||[])===JSON.stringify(sets||[]))return;fs0.doc('sq_calendario/'+c.id).set({ris:res,parz:sets||[]},{merge:true}).catch(()=>{})};
     if((u.email||'').toLowerCase()===OWNER)checkImport()}
 });
