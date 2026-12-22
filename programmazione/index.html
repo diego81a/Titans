@@ -321,7 +321,107 @@ ATTENZIONE: chi copre non entra sotto l'attaccante: deve avere lo spazio per att
     {t:'p',x:91,y:20,l:'S',c:'A'},{t:'p',x:90,y:39,l:'P',c:'A'},{t:'p',x:75,y:33,l:'C',c:'A'},{t:'p',x:70,y:17,l:'L',c:'A'},{t:'p',x:48,y:36,l:'S',c:'A'},{t:'p',x:62,y:56,l:'O',c:'A'},
     {t:'p',x:107,y:15,l:'M',c:'B'},{t:'p',x:107,y:26,l:'M',c:'B'},{t:'v',x1:102,y1:22,x2:82,y2:27},
     {t:'m',x1:91,y1:66,x2:90,y2:45},{t:'m',x1:78,y1:58,x2:76,y2:39},{t:'m',x1:36,y1:20,x2:64,y2:17},{t:'m',x1:38,y1:72,x2:46,y2:42},{t:'m',x1:84,y1:86,x2:66,y2:61}]}};
-const ES_NUOVI={'attacco-varco-muro':ES_VARCO,'ricezione-punteggio':ES_RICEZ,'blocco-difesa':ES_DIF,'blocco-muro':ES_MURO,'blocco-copertura':ES_COP};
+const ES_K1={nome:'Battuta: caccia al ricevitore',fase:'Battuta',colonna:'tec',min:20,grado:'',salti:'bassi',foto:null,
+  descrizione:`OBIETTIVO: battere sempre sul ricevitore scelto, sbagliando poco.
+
+ORGANIZZAZIONE (12-16 giocatori): da una parte 3 ricevitori e un alzatore, dall'altra i battitori in fila. Uno dei tre ricevitori è il BERSAGLIO e porta una casacca. Ogni 10 battute cambiano bersaglio e ricevitori.
+
+SVOLGIMENTO
+1) 5 minuti: ognuno batte solo sul bersaglio, senza punteggio, per trovare zona e traiettoria.
+2) 10 minuti, a squadre di battitori da 4: 10 battute per squadra. I ricevitori possono scambiarsi di posto prima del fischio: il battitore deve guardare dov'è il bersaglio.
+3) 5 minuti in 6 contro 6: si gioca fino al punto, sempre battendo sul bersaglio.
+
+PUNTI (chi batte): ace o palla che torna subito di là +3; il bersaglio riceve e l'alzatore deve spostarsi +2; il bersaglio riceve bene +1; riceve un altro 0; errore -2.
+
+VARIANTI
+- Più facile: bersaglio fermo e zona segnata con i coni.
+- Più difficile: l'allenatore indica il bersaglio solo al momento del fischio.
+- Per i momenti caldi: 2 battute a testa partendo da 22-22, l'errore vale -3.
+
+DOMANDA: "Dov'era il bersaglio quando hai lanciato la palla?"
+
+TRAGUARDO: almeno 6 battute su 10 sul bersaglio e massimo 1 errore su 10.`,
+  disegno:{items:[
+    {t:'p',x:5,y:66,l:'B',c:'A'},{t:'p',x:5,y:82,l:'B',c:'A'},{t:'b',x:12,y:60},
+    {t:'p',x:158,y:24,l:'R',c:'B'},{t:'p',x:166,y:54,l:'X',c:'B'},{t:'p',x:158,y:85,l:'R',c:'B'},{t:'p',x:108,y:42,l:'P',c:'B'},
+    {t:'c',x:150,y:44},{t:'c',x:150,y:66},{t:'c',x:180,y:44},{t:'c',x:180,y:66},
+    {t:'v',x1:17,y1:60,x2:158,y2:55},{t:'v',x1:161,y1:50,x2:115,y2:42}]}};
+const ES_K2={nome:'Muro: chiudi il posto 4',fase:'Sintetico',colonna:'tec',min:20,grado:'',salti:'alti',foto:null,
+  descrizione:`OBIETTIVO: arrivare in due, a tempo e in equilibrio, contro l'attacco da posto 4, senza abbandonare il centro troppo presto.
+
+ORGANIZZAZIONE (12-16 giocatori): da una parte 3 a muro e 3 in difesa; dall'altra alzatore, attaccante di posto 4, centrale, attaccante di posto 2 e chi alimenta il gioco. Ogni 8 palloni cambia il terzetto a muro.
+
+SVOLGIMENTO
+1) 5 minuti: l'alzatore alza sempre in posto 4. Il centrale a muro si sposta, chiude accanto al compagno e atterra su due piedi.
+2) 8 minuti: l'alzatore alza 6 volte su 10 in posto 4 e 4 volte altrove, senza dirlo. Il centrale parte solo quando vede l'alzata.
+3) 7 minuti in 6 contro 6: set corti da 20-20 a 25. Chi attacca riceve per primo una palla facile.
+
+PUNTI (chi mura e difende): muro a terra +3; muro toccato o difesa e poi punto +2; muro a due chiuso, anche se l'attacco passa +1; varco tra i due e punto subito -1.
+
+VARIANTI
+- Più facile: alzate alte in posto 4.
+- Più difficile: alzate più veloci, oppure alzatore libero di attaccare di seconda.
+- Difesa: accordarsi prima. Il muro copre la parallela, la difesa aspetta la diagonale. Poi si inverte.
+
+DOMANDA: "Quando sei partito: prima o dopo aver visto l'alzata?"
+
+ATTENZIONE: massimo 8 salti di fila a testa, poi cambio. Contarli insieme a quelli d'attacco. Nessuno atterra oltre la linea centrale.`,
+  disegno:{items:[
+    {t:'p',x:93,y:24,l:'S',c:'A'},{t:'p',x:93,y:52,l:'C',c:'A'},{t:'p',x:93,y:87,l:'O',c:'A'},{t:'p',x:52,y:24,l:'D',c:'A'},{t:'p',x:28,y:50,l:'D',c:'A'},{t:'p',x:44,y:80,l:'D',c:'A'},
+    {t:'p',x:109,y:42,l:'P',c:'B'},{t:'p',x:128,y:55,l:'C',c:'B'},{t:'p',x:132,y:20,l:'O',c:'B'},{t:'p',x:138,y:90,l:'S',c:'B'},
+    {t:'v',x1:109,y1:48,x2:109,y2:80},{t:'m',x1:133,y1:90,x2:113,y2:87},{t:'m',x1:93,y1:57,x2:93,y2:77},{t:'v',x1:104,y1:82,x2:58,y2:30}]}};
+const ES_K3={nome:'Cambio palla: spezza la serie',fase:'Globale',colonna:'tec',min:20,grado:'',salti:'medi',foto:null,
+  descrizione:`OBIETTIVO: uscire subito da una serie di punti subiti, con una soluzione già decisa e il centrale coinvolto.
+
+ORGANIZZAZIONE (12-16 giocatori): 6 contro 6, con i giocatori in più che entrano in battuta. La squadra A riceve sempre, la squadra B batte sempre.
+
+SVOLGIMENTO
+1) Si parte da 12-9 per A, che ha appena subito 2 punti di fila.
+2) Prima di ogni battuta A ha 5 secondi: si riunisce, l'alzatore chiama la soluzione. Con ricezione buona, primo tempo. Con ricezione imprecisa, palla alta e sicura.
+3) A deve fare cambio palla. Se ci riesce, ruota e riparte. Se subisce un altro punto, resta nella stessa rotazione.
+4) Dopo 6 rotazioni, o al massimo 10 minuti, si invertono le squadre.
+
+PUNTI (A): cambio palla al primo tentativo +2; al secondo +1; punto del centrale +1 in più. Ogni serie di 3 punti subiti: -2.
+PUNTI (B): 1 per ogni punto fatto in battuta.
+
+VARIANTI
+- Più facile: battuta solo float.
+- Più difficile: A parte sotto 20-22 e non può sbagliare l'attacco.
+- Con time-out: A ne ha uno solo e deve scegliere quando usarlo.
+
+DOMANDA: "Qual era la soluzione? La sapevano tutti e sei?"
+
+TRAGUARDO: cambio palla al primo tentativo in almeno 4 rotazioni su 6, e almeno un attacco su 4 dal centro.`,
+  disegno:{items:[
+    {t:'p',x:38,y:24,l:'S',c:'A'},{t:'p',x:32,y:54,l:'L',c:'A'},{t:'p',x:38,y:84,l:'S',c:'A'},{t:'p',x:91,y:72,l:'P',c:'A'},{t:'p',x:72,y:46,l:'C',c:'A'},{t:'p',x:82,y:92,l:'O',c:'A'},
+    {t:'p',x:112,y:24,l:'S',c:'B'},{t:'p',x:110,y:56,l:'C',c:'B'},{t:'p',x:112,y:84,l:'P',c:'B'},{t:'p',x:158,y:26,l:'D',c:'B'},{t:'p',x:168,y:48,l:'D',c:'B'},{t:'p',x:194,y:74,l:'B',c:'B'},
+    {t:'b',x:194,y:65},{t:'v',x1:189,y1:65,x2:38,y2:55},{t:'v',x1:37,y1:58,x2:85,y2:71},{t:'v',x1:92,y1:66,x2:94,y2:50},{t:'m',x1:77,y1:46,x2:90,y2:45},{t:'v',x1:96,y1:44,x2:146,y2:34}]}};
+const ES_K4={nome:'Palla regalata: chiudi subito',fase:'Sintetico',colonna:'tec',min:15,grado:'',salti:'medi',foto:null,
+  descrizione:`OBIETTIVO: riconoscere al volo una ricezione lunga o una palla facile dell'avversario e trasformarla in punto.
+
+ORGANIZZAZIONE (12-16 giocatori): 6 contro 6. L'allenatore sta nel campo avversario con i palloni. Chi è in più entra ogni 6 palloni.
+
+SVOLGIMENTO: la squadra A è schierata come dopo la propria battuta. L'allenatore manda di là, senza avvisare, una di queste palle:
+1) LUNGA E ALTA SOPRA LA RETE: chi è davanti chiama "mia" e attacca di prima intenzione, oppure la appoggia nel buco.
+2) FACILE DIETRO I 3 METRI: tutti gridano "facile", si staccano da rete, appoggio preciso e attacco veloce, meglio dal centro.
+3) MESSA MALE: nessun rischio, si costruisce con palla alta.
+Si gioca fino al punto. 6 palloni per turno, 4 turni per squadra.
+
+PUNTI (A): punto di prima intenzione +3; punto alla prima azione costruita +2; punto dopo uno scambio lungo +1; errore su palla facile -2.
+
+VARIANTI
+- Più facile: l'allenatore dice il tipo di palla mentre la lancia.
+- Più difficile: una squadra vera riceve la battuta e l'allenatore non interviene; vale +3 solo sulle ricezioni che tornano di là.
+- Riduzione dei salti: le palle lunghe si appoggiano senza saltare.
+
+DOMANDA: "Da che cosa hai capito che la palla tornava di qua?"
+
+ATTENZIONE: si colpisce solo quando la palla ha passato la rete, senza toccarla. Uno solo chiama e salta.`,
+  disegno:{items:[
+    {t:'p',x:88,y:22,l:'S',c:'A'},{t:'p',x:80,y:46,l:'C',c:'A'},{t:'p',x:88,y:86,l:'O',c:'A'},{t:'p',x:44,y:24,l:'D',c:'A'},{t:'p',x:28,y:54,l:'L',c:'A'},{t:'p',x:44,y:86,l:'P',c:'A'},
+    {t:'k',x:146,y:54},{t:'b',x:138,y:50},{t:'p',x:112,y:20,l:'S',c:'B'},{t:'p',x:112,y:80,l:'O',c:'B'},{t:'p',x:162,y:24,l:'D',c:'B'},{t:'p',x:166,y:86,l:'D',c:'B'},
+    {t:'v',x1:133,y1:49,x2:97,y2:45},{t:'m',x1:84,y1:46,x2:92,y2:45},{t:'v',x1:96,y1:41,x2:142,y2:27}]}};
+const ES_NUOVI={'attacco-varco-muro':ES_VARCO,'ricezione-punteggio':ES_RICEZ,'blocco-difesa':ES_DIF,'blocco-muro':ES_MURO,'blocco-copertura':ES_COP,'chiave-battuta-bersaglio':ES_K1,'chiave-muro-posto4':ES_K2,'chiave-cambio-palla':ES_K3,'chiave-palla-regalata':ES_K4};
 async function addNuovi(){const mk=fs0.doc('config/libreria');for(const [id,v] of Object.entries(ES_NUOVI))try{const es=fs0.doc('esercizi/'+id);
   await fs0.runTransaction(async t=>{const m=await t.get(mk),fatti=(m.exists&&m.data().aggiunti)||[];if(fatti.includes(id))return;const e=await t.get(es);
     if(!e.exists)t.set(es,enc({...v,by:auth.currentUser?.uid||'',at:new Date().toISOString()}));
