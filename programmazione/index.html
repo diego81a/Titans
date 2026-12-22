@@ -237,10 +237,32 @@ ATTENZIONE: alzate un po' staccate da rete; nessuno atterra oltre la linea centr
     {t:'p',x:107,y:15,l:'P',c:'B'},{t:'p',x:107,y:26,l:'C',c:'B'},{t:'p',x:115,y:82,l:'S',c:'B'},{t:'p',x:145,y:22,l:'D',c:'B'},{t:'p',x:172,y:40,l:'D',c:'B'},{t:'p',x:194,y:66,l:'B',c:'B'},
     {t:'b',x:194,y:57},{t:'v',x1:190,y1:58,x2:38,y2:53},{t:'v',x1:36,y1:56,x2:84,y2:68},{t:'v',x1:90,y1:62,x2:93,y2:27},{t:'v',x1:95,y1:25,x2:150,y2:72},
     {t:'m',x1:50,y1:22,x2:88,y2:22},{t:'m',x1:190,y1:70,x2:164,y2:84}]}};
-async function addVarco(){try{const id='attacco-varco-muro',mk=fs0.doc('config/libreria'),es=fs0.doc('esercizi/'+id);
+const ES_RICEZ={nome:'Ricezione: punteggio che premia la precisione',fase:'Globale',colonna:'tec',min:15,grado:'',salti:'medi',foto:null,
+  descrizione:`OBIETTIVO: migliorare la ricezione dentro il gioco, su battute vere e non su palle lanciate dall'allenatore.
+
+ORGANIZZAZIONE (12 giocatori): 6 contro 6. Una squadra riceve e attacca, l'altra batte e difende.
+
+SVOLGIMENTO: 10 battute di fila alla stessa squadra. Ricezione, alzata, attacco: si gioca fino al punto. Dopo 10 battute si invertono i ruoli. Vince chi ha fatto più punti in ricezione.
+
+PUNTI (solo chi riceve): 3 azione vinta con ricezione precisa (l'alzatore può scegliere tra più attaccanti); 1 azione vinta con ricezione imprecisa; 0 azione persa; -1 ace subito. Battuta sbagliata: si ripete; dopo due errori di fila, +1 a chi riceve.
+
+VARIANTI
+- Più facile: solo battuta float e da più vicino.
+- Più difficile: chi batte sceglie una zona bersaglio e guadagna un punto se la colpisce.
+- Più palloni toccati: due 3 contro 3 in parallelo, ognuno su metà campo.
+- Per curare il gesto: 10 minuti a terzetti (uno batte, uno riceve, uno fa da bersaglio), poi si torna al 6 contro 6.
+
+DOMANDA: "Quando hai capito dove andava la palla?"`,
+  disegno:{items:[
+    {t:'p',x:38,y:24,l:'S',c:'A'},{t:'p',x:32,y:54,l:'L',c:'A'},{t:'p',x:38,y:84,l:'S',c:'A'},{t:'p',x:91,y:66,l:'P',c:'A'},{t:'p',x:76,y:48,l:'C',c:'A'},{t:'p',x:84,y:90,l:'O',c:'A'},
+    {t:'p',x:107,y:15,l:'P',c:'B'},{t:'p',x:107,y:26,l:'C',c:'B'},{t:'p',x:112,y:80,l:'S',c:'B'},{t:'p',x:158,y:24,l:'D',c:'B'},{t:'p',x:168,y:42,l:'D',c:'B'},{t:'p',x:194,y:70,l:'B',c:'B'},
+    {t:'b',x:194,y:61},{t:'v',x1:190,y1:61,x2:38,y2:55},{t:'v',x1:37,y1:58,x2:85,y2:67},{t:'v',x1:91,y1:60,x2:93,y2:27},{t:'v',x1:95,y1:25,x2:150,y2:80},
+    {t:'m',x1:43,y1:24,x2:88,y2:23},{t:'m',x1:190,y1:74,x2:166,y2:86}]}};
+const ES_NUOVI={'attacco-varco-muro':ES_VARCO,'ricezione-punteggio':ES_RICEZ};
+async function addNuovi(){const mk=fs0.doc('config/libreria');for(const [id,v] of Object.entries(ES_NUOVI))try{const es=fs0.doc('esercizi/'+id);
   await fs0.runTransaction(async t=>{const m=await t.get(mk),fatti=(m.exists&&m.data().aggiunti)||[];if(fatti.includes(id))return;const e=await t.get(es);
-    if(!e.exists)t.set(es,enc({...ES_VARCO,by:auth.currentUser?.uid||'',at:new Date().toISOString()}));
-    t.set(mk,{aggiunti:[...fatti,id]},{merge:true})})}catch(e){console.warn('addVarco',e)}}
+    if(!e.exists)t.set(es,enc({...v,by:auth.currentUser?.uid||'',at:new Date().toISOString()}));
+    t.set(mk,{aggiunti:[...fatti,id]},{merge:true})})}catch(e){console.warn('addNuovi',id,e)}}
 let started=false;
 auth.onAuthStateChanged(async u=>{
   if(!u){show('Entra con il tuo account Google per aprire la programmazione.');return}
@@ -251,7 +273,7 @@ auth.onAuthStateChanged(async u=>{
     const b=document.createElement('button');b.id='fbOut';b.textContent='Esci';b.title=u.email||'';b.onclick=async()=>{await auth.signOut();location.reload()};document.body.appendChild(b);
     document.getElementById('fbOut')?.remove();if(!location.hash)chooser();{const h=document.getElementById('navHome');if(h)h.onclick=chooser}
     fixCisano();fixBott();
-    publisher();rosaSync();anaSync();if((u.email||'').toLowerCase()===OWNER){checkImport();bakBtn();addVarco()}}
+    publisher();rosaSync();anaSync();if((u.email||'').toLowerCase()===OWNER){checkImport();bakBtn();addNuovi()}}
 });
 
 // ===== Pubblicazione verso l'app squadra (gira solo per il proprietario) =====
