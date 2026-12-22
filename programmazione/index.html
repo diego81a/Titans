@@ -215,6 +215,32 @@ async function fixCisano(){try{const ref=fs.doc('partite/mxjepsw7k3jg'),d=await 
   const a=one(t=>t.f==='A'&&String(t.n)==='15'&&t.s===2&&t.us===9&&t.them===7&&t.r==='/'),r1=one(t=>t.f==='R'&&String(t.n)==='17'&&t.s===2&&t.us===9&&t.them===7),r2=one(t=>t.f==='R'&&String(t.n)==='17'&&t.s===2&&t.us===23&&t.them===23);
   if(a<0||r1<0||r2<0)return;T[a]={...T[a],r:'!'};[r1,r2].forEach(k=>{const t={...T[k],f:'D'};delete t.os;delete t.z;T[k]=t});
   await ref.set({...m,touches:T,rev:(+m.rev||0)+1,upd:Date.now(),fixes:[...(m.fixes||[]),'cisano-rd1']})}catch(e){}}
+// ===== Aggiunta una tantum alla libreria: "Attacco contro il muro col varco" (richiesta di Diego). Se poi viene eliminato, non torna. =====
+const ES_VARCO={nome:'Attacco: trova il varco nel muro',fase:'Globale',colonna:'tec',min:25,grado:'',salti:'alti',foto:null,
+  descrizione:`OBIETTIVO: l'attaccante legge il muro e sceglie il colpo per evitarlo.
+
+ORGANIZZAZIONE (16 giocatori): 3 squadre da 5 (1 alzatore, 1 centrale, 3 attaccanti) + 1 libero fisso con chi riceve. Una squadra attacca, una mura e difende, una batte (battitore diverso a ogni palla: dopo la battuta entra a difendere). 6 contro 6.
+
+SVOLGIMENTO: prima della battuta chi mura decide di nascosto che cosa lasciare libero: parallela, diagonale o spazio tra le mani. Battuta, ricezione, alzata, attacco: si gioca fino al punto.
+
+ROTAZIONE ogni 8 palloni: battuta → attacco → muro → battuta. Due giri completi: 48 palloni, 16 in attacco per squadra.
+
+PUNTI (solo chi attacca): 3 superando il muro (varco, mani-fuori, pallonetto); 1 punto in altro modo; 0 errore; -1 murato a terra. +1 se l'alzatore libera l'attaccante contro muro a uno o in ritardo e arriva il punto.
+
+VARIANTI: più facile, muro a uno o varco evidente. Più difficile, muro a due libero di scegliere all'ultimo. Se tirano sempre forte: per vincere servono almeno un mani-fuori e un pallonetto.
+
+DOMANDE: "Che cosa ti ha lasciato il muro?" "Dov'era il centrale avversario quando hai alzato?"
+
+ATTENZIONE: alzate un po' staccate da rete; nessuno atterra oltre la linea centrale.`,
+  disegno:{items:[
+    {t:'p',x:45,y:22,l:'S',c:'A'},{t:'p',x:32,y:52,l:'L',c:'A'},{t:'p',x:42,y:84,l:'S',c:'A'},{t:'p',x:90,y:68,l:'P',c:'A'},{t:'p',x:76,y:50,l:'C',c:'A'},{t:'p',x:82,y:88,l:'O',c:'A'},
+    {t:'p',x:107,y:15,l:'P',c:'B'},{t:'p',x:107,y:26,l:'C',c:'B'},{t:'p',x:115,y:82,l:'S',c:'B'},{t:'p',x:145,y:22,l:'D',c:'B'},{t:'p',x:172,y:40,l:'D',c:'B'},{t:'p',x:194,y:66,l:'B',c:'B'},
+    {t:'b',x:194,y:57},{t:'v',x1:190,y1:58,x2:38,y2:53},{t:'v',x1:36,y1:56,x2:84,y2:68},{t:'v',x1:90,y1:62,x2:93,y2:27},{t:'v',x1:95,y1:25,x2:150,y2:72},
+    {t:'m',x1:50,y1:22,x2:88,y2:22},{t:'m',x1:190,y1:70,x2:164,y2:84}]}};
+async function addVarco(){try{const id='attacco-varco-muro',mk=fs0.doc('config/libreria'),es=fs0.doc('esercizi/'+id);
+  await fs0.runTransaction(async t=>{const m=await t.get(mk),fatti=(m.exists&&m.data().aggiunti)||[];if(fatti.includes(id))return;const e=await t.get(es);
+    if(!e.exists)t.set(es,enc({...ES_VARCO,by:auth.currentUser?.uid||'',at:new Date().toISOString()}));
+    t.set(mk,{aggiunti:[...fatti,id]},{merge:true})})}catch(e){console.warn('addVarco',e)}}
 let started=false;
 auth.onAuthStateChanged(async u=>{
   if(!u){show('Entra con il tuo account Google per aprire la programmazione.');return}
@@ -225,7 +251,7 @@ auth.onAuthStateChanged(async u=>{
     const b=document.createElement('button');b.id='fbOut';b.textContent='Esci';b.title=u.email||'';b.onclick=async()=>{await auth.signOut();location.reload()};document.body.appendChild(b);
     document.getElementById('fbOut')?.remove();if(!location.hash)chooser();{const h=document.getElementById('navHome');if(h)h.onclick=chooser}
     fixCisano();fixBott();
-    publisher();rosaSync();anaSync();if((u.email||'').toLowerCase()===OWNER){checkImport();bakBtn()}}
+    publisher();rosaSync();anaSync();if((u.email||'').toLowerCase()===OWNER){checkImport();bakBtn();addVarco()}}
 });
 
 // ===== Pubblicazione verso l'app squadra (gira solo per il proprietario) =====
