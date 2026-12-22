@@ -258,7 +258,70 @@ DOMANDA: "Quando hai capito dove andava la palla?"`,
     {t:'p',x:107,y:15,l:'P',c:'B'},{t:'p',x:107,y:26,l:'C',c:'B'},{t:'p',x:112,y:80,l:'S',c:'B'},{t:'p',x:158,y:24,l:'D',c:'B'},{t:'p',x:168,y:42,l:'D',c:'B'},{t:'p',x:194,y:70,l:'B',c:'B'},
     {t:'b',x:194,y:61},{t:'v',x1:190,y1:61,x2:38,y2:55},{t:'v',x1:37,y1:58,x2:85,y2:67},{t:'v',x1:91,y1:60,x2:93,y2:27},{t:'v',x1:95,y1:25,x2:150,y2:80},
     {t:'m',x1:43,y1:24,x2:88,y2:23},{t:'m',x1:190,y1:74,x2:166,y2:86}]}};
-const ES_NUOVI={'attacco-varco-muro':ES_VARCO,'ricezione-punteggio':ES_RICEZ};
+const ES_DIF={nome:'Blocco difesa: split, spostamento e caduta',fase:'Sintetico',colonna:'tec',min:20,grado:'',salti:'bassi',foto:null,
+  descrizione:`OBIETTIVO: partire nel momento giusto e muoversi in base a ciò che fa l'attaccante. Dal movimento senza palla al gioco.
+
+1) SENZA PALLA, 5 minuti. A gruppi di 3-4: uno fa l'attaccante finto (rincorsa e braccio, senza palla), uno difende, gli altri recuperano. Split appena prima del colpo, poi 2-3 passi verso la direzione del braccio: parallela, diagonale o pallonetto. 5-6 ripetizioni a testa, poi si cambia.
+
+2) CON CADUTA, 5 minuti. Come prima, ma l'ultimo passo finisce con una caduta o un tuffo controllato. Prima lento, poi a velocità di gioco. 4-5 ripetizioni a testa.
+
+3) NEL GIOCO, 10 minuti. 6 contro 6, si parte da una palla facile a chi attacca. Punto normale: 1. Se nell'azione vinta c'è stata una difesa con split fatto in tempo: +1. Lo split lo giudica un allenatore o chi è fuori.
+
+VARIANTI
+- Più facile: l'attaccante dichiara prima la direzione.
+- Più difficile: il difensore parte girato e si volta al richiamo, oppure l'attaccante finta e cambia colpo.
+- In più di 12: gli altri fanno la parte 1 a bordo campo e si cambia ogni 5 minuti.
+
+DOMANDA: "Che cosa hai guardato per partire: la palla, il braccio o la rincorsa?"
+
+ATTENZIONE: farlo a inizio seduta, a corpo fresco, con ginocchiere e senza palloni a terra. Se rallentano, più pausa.`,
+  disegno:{items:[
+    {t:'p',x:34,y:86,l:'D',c:'A'},{t:'p',x:20,y:57,l:'D',c:'A'},{t:'p',x:36,y:28,l:'D',c:'A'},{t:'p',x:108,y:84,l:'S',c:'B'},
+    {t:'v',x1:103,y1:85,x2:54,y2:87},{t:'v',x1:103,y1:81,x2:56,y2:38},{t:'v',x1:103,y1:83,x2:76,y2:70},
+    {t:'m',x1:39,y1:86,x2:50,y2:87},{t:'m',x1:25,y1:58,x2:71,y2:69},{t:'m',x1:41,y1:30,x2:52,y2:36},{t:'m',x1:132,y1:76,x2:113,y2:83}]}};
+const ES_MURO={nome:'Blocco muro: leggi, spostati, stacca',fase:'Sintetico',colonna:'tec',min:20,grado:'',salti:'alti',foto:null,
+  descrizione:`OBIETTIVO: leggere l'alzatore, arrivare a muro in equilibrio e staccarsi subito per attaccare. Dal movimento senza palla al gioco.
+
+1) SPECCHIO A RETE, 5 minuti, senza palla. A coppie, uno per lato della rete: uno si sposta, l'altro lo segue tenendo le mani alte. Lavoro di 5-8 secondi, pausa di 20-30. Salto a muro solo sull'ultimo spostamento. 4 ripetizioni, poi si invertono i ruoli.
+
+2) LEGGI L'ALZATORE, 5 minuti, senza palla. Tre a muro; dall'altra parte un alzatore finto e tre attaccanti. L'alzatore mima l'alzata verso posto 4, 3 o 2 e quell'attaccante fa la rincorsa. Il centrale chiude con il compagno di banda, salto, atterraggio su due piedi, stacco fino ai 3 metri. 4 ripetizioni per terzetto, poi si cambia.
+
+3) NEL GIOCO, 10 minuti. 6 contro 6. Prima dell'alzata avversaria il muro chiama quanti attaccanti ci sono in prima linea. Punto normale: 1. Chiamata giusta e punto: +1. Muro a terra: +1. Chi ha murato può attaccare solo dopo essersi staccato fino ai 3 metri.
+
+VARIANTI
+- Più facile: l'alzatore usa solo posto 4 e posto 2.
+- Più difficile: l'alzatore finge da una parte e alza dall'altra.
+- Meno salti: nelle parti 1 e 2 si arriva a mani alte senza saltare.
+
+DOMANDA: "Quando hai capito dove andava l'alzata?"
+
+ATTENZIONE: contare questi salti insieme a quelli d'attacco. Nessuno atterra oltre la linea centrale.`,
+  disegno:{items:[
+    {t:'p',x:93,y:24,l:'S',c:'A'},{t:'p',x:93,y:54,l:'C',c:'A'},{t:'p',x:93,y:85,l:'O',c:'A'},
+    {t:'p',x:109,y:42,l:'P',c:'B'},{t:'p',x:132,y:20,l:'O',c:'B'},{t:'p',x:128,y:58,l:'C',c:'B'},{t:'p',x:136,y:86,l:'S',c:'B'},
+    {t:'v',x1:109,y1:48,x2:109,y2:80},{t:'m',x1:131,y1:86,x2:113,y2:86},{t:'m',x1:93,y1:59,x2:93,y2:75},{t:'m',x1:88,y1:85,x2:68,y2:85},{t:'m',x1:88,y1:24,x2:68,y2:28}]}};
+const ES_COP={nome:'Blocco copertura: tutti intorno all’attaccante',fase:'Sintetico',colonna:'tec',min:20,grado:'',salti:'medi',foto:null,
+  descrizione:`OBIETTIVO: andare tutti in copertura a ogni attacco ed essere fermi e bassi quando la palla torna dal muro. Dal movimento senza palla al gioco.
+
+1) SENZA PALLA, 5 minuti. 6 in campo in posizione di ricezione. L'alzatore mima l'alzata verso posto 4, 3 o 2: quell'attaccante fa la rincorsa, gli altri 5 vanno in copertura, 3 vicini e 2 più dietro. Split mentre l'attaccante colpisce, poi tutti fermi per controllare le distanze. 6 ripetizioni, poi cambia il sestetto.
+
+2) PALLA CHE TORNA, 5 minuti. Come prima, ma un compagno oltre la rete lancia una palla bassa nel campo di chi copre, come se fosse murata. Si recupera alta e si costruisce un nuovo attacco. 6 palle, poi si cambia.
+
+3) NEL GIOCO, 10 minuti. 6 contro 6 con muro vero. Punto normale: 1. Palla murata, coperta e rigiocata: +1 subito. Se poi si vince l'azione: altri +1. Se la palla murata cade con qualcuno fermo a guardare: -1.
+
+VARIANTI
+- Più facile: si attacca solo da posto 4.
+- Più difficile: chi lancia sceglie se far cadere la palla vicino o lontano dalla rete.
+- Più palle coperte: per 5 azioni l'attaccante tira apposta sul muro, controllando il colpo.
+
+DOMANDA: "Dov'eri quando l'attaccante ha colpito?"
+
+ATTENZIONE: chi copre non entra sotto l'attaccante: deve avere lo spazio per atterrare.`,
+  disegno:{items:[
+    {t:'p',x:91,y:20,l:'S',c:'A'},{t:'p',x:90,y:39,l:'P',c:'A'},{t:'p',x:75,y:33,l:'C',c:'A'},{t:'p',x:70,y:17,l:'L',c:'A'},{t:'p',x:48,y:36,l:'S',c:'A'},{t:'p',x:62,y:56,l:'O',c:'A'},
+    {t:'p',x:107,y:15,l:'M',c:'B'},{t:'p',x:107,y:26,l:'M',c:'B'},{t:'v',x1:102,y1:22,x2:82,y2:27},
+    {t:'m',x1:91,y1:66,x2:90,y2:45},{t:'m',x1:78,y1:58,x2:76,y2:39},{t:'m',x1:36,y1:20,x2:64,y2:17},{t:'m',x1:38,y1:72,x2:46,y2:42},{t:'m',x1:84,y1:86,x2:66,y2:61}]}};
+const ES_NUOVI={'attacco-varco-muro':ES_VARCO,'ricezione-punteggio':ES_RICEZ,'blocco-difesa':ES_DIF,'blocco-muro':ES_MURO,'blocco-copertura':ES_COP};
 async function addNuovi(){const mk=fs0.doc('config/libreria');for(const [id,v] of Object.entries(ES_NUOVI))try{const es=fs0.doc('esercizi/'+id);
   await fs0.runTransaction(async t=>{const m=await t.get(mk),fatti=(m.exists&&m.data().aggiunti)||[];if(fatti.includes(id))return;const e=await t.get(es);
     if(!e.exists)t.set(es,enc({...v,by:auth.currentUser?.uid||'',at:new Date().toISOString()}));
