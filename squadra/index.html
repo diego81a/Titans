@@ -138,7 +138,7 @@ const userNs={
   me:async()=>({id:auth.currentUser?.uid||null}),
   isOwner:async()=>{const e=(auth.currentUser?.email||'').toLowerCase();if(e===OWNER)return true;try{const d=await fs0.doc('staff/'+e).get();return !!(d.exists&&d.data().abbina===true)}catch(x){return false}},
   canEdit:async()=>true,can:async()=>true,
-  profiles:async ids=>{const o={};await Promise.all((ids||[]).map(async id=>{try{const d=await fs.doc('utenti/'+id).get();o[id]={id,name:d.exists?(d.data().name||''):''}}catch(e){o[id]={id,name:''}}}));return o}
+  profiles:async ids=>{const o={};await Promise.all((ids||[]).map(async id=>{try{const d=await fs.doc('utenti/'+id).get();o[id]={id,name:d.exists?(d.data().name||''):'',seen:d.exists?(+d.data().seen||0):0}}catch(e){o[id]={id,name:''}}}));return o}
 };
 window.claude={use:async name=>{await ready;if(name==='db')return fs;if(name==='user')return userNs;return null}};
 const gate=document.createElement('div');gate.id='gate';
@@ -154,7 +154,8 @@ const LK='titans-login',DAYS30=30*864e5;
 auth.onAuthStateChanged(async u=>{
   if(!u){show('Entra con il tuo account Google per vedere programma, partite e la tua scheda.<br><span style="font-size:13px;opacity:.8">Lo fai una volta: poi l’app si apre da sola per 30 giorni.</span>');return}
   try{const t=+localStorage.getItem(LK)||0;if(!t)localStorage.setItem(LK,String(Date.now()));else if(Date.now()-t>DAYS30){localStorage.removeItem(LK);await auth.signOut();show('Sono passati 30 giorni: accedi di nuovo con Google per continuare.');return}}catch(e){}
-  try{await fs.doc('utenti/'+u.uid).set({name:u.displayName||'',email:u.email||''},{merge:true})}catch(e){}
+  try{await fs.doc('utenti/'+u.uid).set({name:u.displayName||'',email:u.email||'',seen:Date.now()},{merge:true})}catch(e){}
+  try{let lastW=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastW>5*60e3){lastW=Date.now();fs0.doc('utenti/'+u.uid).set({seen:Date.now()},{merge:true}).catch(()=>{})}})}catch(e){}
   gate.remove();
   if(!started){started=true;resolveReady();
     const b=document.createElement('button');b.id='fbOut';b.textContent='Esci';b.title=u.email||'';b.onclick=async()=>{await auth.signOut();location.reload()};document.body.appendChild(b);
@@ -354,10 +355,13 @@ function agg(c,f){const tot=c.reduce((a,b)=>a+b,0),pp=c[0]+c[1]+(f==='B'?c[4]:0)
 const pctS=v=>v==null?'–':v+'%';
 function fTable(fm){const rows=FN.filter(([f])=>fm[f]&&fm[f].some(x=>x));if(!rows.length)return '<p class="mut sm">Nessun tocco registrato.</p>';
   return `<div style="overflow-x:auto"><table class="stack"><thead><tr><th>Fondamentale</th><th>Palloni</th>${RV.map(r=>`<th>${r}</th>`).join('')}<th>Positività</th><th>Efficienza</th></tr></thead><tbody>${rows.map(([f,n])=>{const c=fm[f],a=agg(c,f);return `<tr><td><b>${n}</b></td><td class="n">${a.tot}</td>${c.map(x=>`<td class="n">${x}</td>`).join('')}<td class="n">${pctS(a.pos)}</td><td class="n">${pctS(a.eff)}</td></tr>`}).join('')}</tbody></table></div>`}
-function vOwner(){const docs=S.pres.filter(d=>d.pid);const ab=new Map(S.abbAll.map(a=>[a.id,a]));
-  return `<section><div class="card"><h2>Accessi dei giocatori</h2><p class="mut">Ogni giocatore vede la sua scheda e il suo focus solo dopo che confermi che l’account è davvero il suo.</p>
-  ${docs.length?`<div style="overflow-x:auto"><table class="stack"><thead><tr><th>Account</th><th>Ha scelto</th><th>Stato</th><th></th></tr></thead><tbody>${docs.map(d=>{const a=ab.get(d.id),ok=a&&a.ok&&a.pid===d.pid,dup=docs.filter(x=>x.pid===d.pid).length>1;
-    return `<tr><td>${esc(S.names[d.id]||'Account senza nome')}</td><td><b>${esc(pName(d.pid)||'—')}</b>${dup?'<br><span class="sm" style="color:var(--bad)">Nome scelto da più account</span>':''}</td><td>${ok?'<span class="chip" style="background:var(--ok);color:#fff">Confermato</span>':a&&a.ok?'<span class="chip">Ha cambiato nome: da riconfermare</span>':'<span class="chip">Da confermare</span>'}</td><td><div class="row" style="gap:6px">${ok?`<button data-abb="${esc(d.id)}|no">Revoca</button><button data-pv="${esc(d.pid)}|${esc(d.id)}">👁 Vedi come lui</button>`:`<button class="pri" data-abb="${esc(d.id)}|ok">Conferma</button><button data-clr="${esc(d.id)}">Togli nome</button>`}</div></td></tr>`}).join('')}</tbody></table></div>`:'<p class="mut">Nessun giocatore è ancora entrato nell’app.</p>'}
+const updTs=()=>{const a=S.cfg&&S.cfg.aggiornato;const t=a?Date.parse(a):0;return isNaN(t)?0:t};
+const agoTxt=t=>{if(!t)return 'mai';const m=Math.round((Date.now()-t)/60000);if(m<2)return 'adesso';if(m<60)return m+' min fa';const d0=new Date();d0.setHours(0,0,0,0);const dt=new Date(t);const hm=dt.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});if(t>=d0.getTime())return 'oggi '+hm;if(t>=d0.getTime()-864e5)return 'ieri '+hm;const g=Math.floor((d0.getTime()-t)/864e5)+1;return g<8?g+' giorni fa':dt.toLocaleDateString('it-IT',{day:'numeric',month:'short'})};
+const seenCell=id=>{const t=(S.seen||{})[id]||0,u=updTs();return `${esc(agoTxt(t))}${u?(t>=u?'<br><span class="sm" style="color:var(--ok)">✓ aggiornato</span>':'<br><span class="sm" style="color:var(--bad)">✗ non ancora visto</span>'):''}`};
+function vOwner(){const docs=S.pres.filter(d=>d.pid);const ab=new Map(S.abbAll.map(a=>[a.id,a]));const okD=docs.filter(d=>{const a=ab.get(d.id);return a&&a.ok&&a.pid===d.pid});const u=updTs();const vis=okD.filter(d=>((S.seen||{})[d.id]||0)>=u).length;
+  return `<section><div class="card"><h2>Accessi dei giocatori</h2><p class="mut">Ogni giocatore vede la sua scheda e il suo focus solo dopo che confermi che l’account è davvero il suo.</p>${u&&okD.length?`<p style="margin:6px 0 10px"><b>Ultimo aggiornamento del programma</b> (${esc(agoTxt(u))}): visto da <b>${vis} su ${okD.length}</b> giocatori confermati. <button class="lk" data-reseen="1">Aggiorna</button></p>`:''}
+  ${docs.length?`<div style="overflow-x:auto"><table class="stack"><thead><tr><th>Account</th><th>Ha scelto</th><th>Ultimo accesso</th><th>Stato</th><th></th></tr></thead><tbody>${docs.map(d=>{const a=ab.get(d.id),ok=a&&a.ok&&a.pid===d.pid,dup=docs.filter(x=>x.pid===d.pid).length>1;
+    return `<tr><td>${esc(S.names[d.id]||'Account senza nome')}</td><td><b>${esc(pName(d.pid)||'—')}</b>${dup?'<br><span class="sm" style="color:var(--bad)">Nome scelto da più account</span>':''}</td><td>${seenCell(d.id)}</td><td>${ok?'<span class="chip" style="background:var(--ok);color:#fff">Confermato</span>':a&&a.ok?'<span class="chip">Ha cambiato nome: da riconfermare</span>':'<span class="chip">Da confermare</span>'}</td><td><div class="row" style="gap:6px">${ok?`<button data-abb="${esc(d.id)}|no">Revoca</button><button data-pv="${esc(d.pid)}|${esc(d.id)}">👁 Vedi come lui</button>`:`<button class="pri" data-abb="${esc(d.id)}|ok">Conferma</button><button data-clr="${esc(d.id)}">Togli nome</button>`}</div></td></tr>`}).join('')}</tbody></table></div>`:'<p class="mut">Nessun giocatore è ancora entrato nell’app.</p>'}
   <div style="margin-top:16px"><h3>Vedi l’app come un giocatore</h3><p class="mut sm" style="margin:2px 0 8px">Tocca un nome: vedi quello che vede lui, con i numeri aggiornati dallo Scout. Non si salva niente.</p><div class="row" style="gap:6px">${plSort().map(p=>{const a=S.abbAll.find(x=>x.ok&&x.pid===p.id);return `<button data-pv="${esc(p.id)}|${esc(a?a.id:'')}">${esc(p.numero?p.numero+' · ':'')}${esc(p.nome)}${a?' ✓':''}</button>`}).join('')}</div></div>
   <p class="note">La scheda e il focus compaiono appena apri la Programmazione dopo la conferma: è la Programmazione che li prepara e aggiorna anche il programma per la squadra.</p></div></section>`}
 function vScheda(){if(S.owner)return vOwner();
@@ -462,6 +466,7 @@ function render0(){
   pickCur();
   app.innerHTML=(stale?'<div class="warn">Connessione lenta: i dati potrebbero non essere aggiornati.</div>':'')+({settimana:vSettimana,mese:vMese,partite:vPartite,scheda:vScheda}[v])()+(S.cfg.aggiornato?`<p class="note" style="margin-top:20px">Programma aggiornato il ${esc(fmt(S.cfg.aggiornato.slice(0,10)))}. Può cambiare in base alle assenze o alla partita.</p>`:'')}
 $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.reseen){window.__reseen&&window.__reseen();return}
   if(d.avv){if(d.avv==='ok'){lsS('avv_seen',String(Date.now()))}else S.avvOpen=!S.avvOpen;render()}else if(d.ntf){if(d.ntf==='on')enableNotif();else ntfLater()}else if(d.pvx){S.pv=null;location.hash='scheda';render();scrollTo(0,0)}else if(d.pv){const [pid,uid]=d.pv.split('|');startPv(pid,uid)}else if(d.clr){clearPid(d.clr)}else if(d.abb){const [u,v]=d.abb.split('|');setAbb(u,v)}else if(d.fs){S.fsel=d.fs;render()}else if(d.chi){chooseMe()}else if(d.pr){const [sid,v]=d.pr.split('|');setPres(sid,v)}else if(d.det){const [sid,i,sd]=d.det.split('|');detCell(sid,+i,sd)}
   else if(d.mv!==undefined){const m=micros()[+d.mv];if(m){cur=m.id;picked=true;render()}}else if(d.go){cur=d.go;picked=true;location.hash='settimana';render();scrollTo(0,0)}});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')$('#ov').classList.remove('on')});
@@ -481,7 +486,7 @@ window.addEventListener('hashchange',render);
     db.doc('sq_info/cfg').onSnapshot(d=>{S.cfg=d.exists?d.data():{};if(!d.metadata.fromCache){got.add('cfg');done()}render()},()=>{});
     if(me&&!S.owner){db.doc('sq_schede/'+me).onSnapshot(d=>{S.scheda=d.exists?d.data():null;render()},()=>{});db.doc('sq_focus/'+me).onSnapshot(d=>{S.focus=d.exists?String(d.data().testo||''):'';render()},()=>{})}
     if(S.owner){db.collection('sq_abbinamenti').onSnapshot(q=>{S.abbAll=q.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
-      const names=async()=>{const ids=S.pres.map(d=>d.id).filter(id=>!(id in S.names));if(!ids.length)return;try{const ps=await user.profiles(ids);ids.forEach(id=>S.names[id]=ps?.[id]?.name||'');render()}catch(e){}};
+      const names=async()=>{const ids=S.pres.map(d=>d.id).filter(id=>!(id in S.names));if(!ids.length)return;try{const ps=await user.profiles(ids);ids.forEach(id=>{S.names[id]=ps?.[id]?.name||'';(S.seen=S.seen||{})[id]=ps?.[id]?.seen||0});render()}catch(e){}};window.__reseen=async()=>{const ids=S.pres.map(d=>d.id);try{const ps=await user.profiles(ids);ids.forEach(id=>{(S.seen=S.seen||{})[id]=ps?.[id]?.seen||0});render()}catch(e){}};
       db.collection('sq_presenze').onSnapshot(()=>setTimeout(names,50),()=>{})}};
   if(S.owner){S.confirmed=true;startFull()}
   else if(me){
