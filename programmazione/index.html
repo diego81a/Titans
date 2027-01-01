@@ -546,7 +546,7 @@ async function publisher(){
    Object.entries(src.sedute||{}).forEach(([id,s])=>{
      const righe=(s.righe||[]).map(r=>{const o=pick(r,RK);if((r.gioc||[]).length)o.solo=true;['prep','tec'].forEach(sd=>{if(personale(o[sd])){if(!o[sd+'T']&&!o[sd+'Es'])o[sd+'T']=r.fase||'Esercizio';o[sd]=''}if(personale(o[sd+'T']))o[sd+'T']=r.fase||'Esercizio'});if(o.prepEs)used.add(o.prepEs);if(o.tecEs)used.add(o.tecEs);return o});
      want.sq_sedute[id]={...pick(s,['microId','data','tipo','durata','palestra']),briefMin:+(s.brief&&s.brief.min)||0,convocati:Array.isArray(s.convocati)?s.convocati:[],gruppi:s.gruppi||{A:[],B:[]},righe}});
-   Object.entries(src.esercizi||{}).forEach(([id,e])=>{if(used.has(id))want.sq_esercizi[id]=pick(e,['nome','fase','colonna','min','descrizione','disegno','foto'])});
+   Object.entries(src.esercizi||{}).forEach(([id,e])=>{if(used.has(id))want.sq_esercizi[id]=pick(e,['nome','fase','colonna','min','descrizione','disegno','foto','allegati'])});
    Object.entries(src.temi||{}).forEach(([id,e])=>want.sq_temi[id]=pick(e,['nome','chiave','obiettivo','comportamento']));
    const rosa=src.rosa||{};Object.entries(rosa).forEach(([id,p])=>want.sq_rosa[id]=pick(p,['nome','numero','ruolo']));
    // partite di squadra dallo scout
@@ -1090,14 +1090,23 @@ function editMicro(x){
   x.id?async()=>{for(const s of sedOf(x.id))await del('sedute',s.id);await del('micro',x.id);cur=null}:null);
   const dp=$('#f_dup');if(dp)dp.addEventListener('change',()=>{const s=S.micro.find(z=>z.id===dp.value);if(!s)return;
     for(const k of ['mesoId','grado','target','obiettivo','mentale','note']){const el=$('#f_'+k);if(el)el.value=s[k]||''}})}
-function editEs(x){x=x||{};let foto=okFoto(x.foto)?x.foto:null;form(x.id?'Modifica esercizio':'Nuovo esercizio',[{k:'nome',l:'Nome',req:1},{k:'fase',l:'Fase',t:'select',o:FASI.map(f=>[f,f])},{k:'colonna',l:'Chi lo conduce',t:'select',o:[['tec','Tecnico'],['prep',S.cfg.prep||'Preparatore']]},{k:'min',l:'Minuti',t:'number'},{k:'grado',l:'Intensità',t:'select',o:gOpts('—')},{k:'salti',l:'Volume salti',t:'select',o:[['','—'],['bassi','Bassi'],['medi','Medi'],['alti','Alti']]},{k:'descrizione',l:'Descrizione, regole, varianti',t:'area'}],
-  {fase:'Sintetico',colonna:'tec',...x},o=>save('esercizi',x.id,{...strip(x),...o,foto}).then(id=>{if(id===null)return false;
+function editEs(x){x=x||{};let foto=okFoto(x.foto)?x.foto:null;let alleg=Array.isArray(x.allegati)?[...x.allegati]:[];form(x.id?'Modifica esercizio':'Nuovo esercizio',[{k:'nome',l:'Nome',req:1},{k:'fase',l:'Fase',t:'select',o:FASI.map(f=>[f,f])},{k:'colonna',l:'Chi lo conduce',t:'select',o:[['tec','Tecnico'],['prep',S.cfg.prep||'Preparatore']]},{k:'min',l:'Minuti',t:'number'},{k:'grado',l:'Intensità',t:'select',o:gOpts('—')},{k:'salti',l:'Volume salti',t:'select',o:[['','—'],['bassi','Bassi'],['medi','Medi'],['alti','Alti']]},{k:'descrizione',l:'Descrizione, regole, varianti',t:'area'}],
+  {fase:'Sintetico',colonna:'tec',...x},o=>save('esercizi',x.id,{...strip(x),...o,foto,allegati:alleg}).then(id=>{if(id===null)return false;
     if(!hasDraw(x.disegno)&&autoOk(o.fase,o.descrizione)&&!tried.has('e|'+id)){tried.add('e|'+id);toast('Sto disegnando l’esercizio…');
       genDraw(o.nome,o.fase,o.descrizione).then(d=>save('esercizi',id,{...strip(esById(id)||{...x,...o}),disegno:d})).then(r=>{if(r!==null)toast('Disegno creato: '+o.nome)}).catch(e=>toast(genErr(e)))}
     return true}),x.id?()=>del('esercizi',x.id):null);
   const box=document.createElement('div');box.id='fotoBox';pn.querySelector('.row:last-child').before(box);
   const drawF=()=>{box.innerHTML=`<label>Immagine dell'esercizio</label>${fotoHtml(foto,'thumb')}<div class="row" style="gap:8px;margin-top:6px"><button type="button" id="fAdd">${foto?'Cambia immagine':'+ Aggiungi immagine'}</button>${foto?'<button type="button" id="fDel">Togli immagine</button>':''}</div>`;
-    $('#fAdd').onclick=async()=>{const f=await chooseFoto();if(f){foto=f;drawF()}};if(foto)$('#fDel').onclick=()=>{foto=null;drawF()}};drawF()}
+    $('#fAdd').onclick=async()=>{const f=await chooseFoto();if(f){foto=f;drawF()}};if(foto)$('#fDel').onclick=()=>{foto=null;drawF()}};drawF();
+  const ab=document.createElement('div');ab.id='allBox';box.after(ab);
+  const drawA=(msg)=>{ab.innerHTML=`<label style="margin-top:10px">Documenti e immagini allegati</label>${alleg.length?alleg.map((a,i)=>`<div class="row" style="gap:6px;margin:4px 0"><span class="sp">📎 ${esc(a.nome)} <span class="mut sm">(${a.pagine} ${a.pagine==1?'pagina':'pagine'})</span></span><button type="button" data-attv="${i}">Apri</button><button type="button" class="dan" data-attx="${i}" aria-label="Togli">✕</button></div>`).join(''):'<p class="mut sm" style="margin:2px 0">Nessun allegato.</p>'}
+   <label class="btn" style="margin-top:6px;cursor:pointer">+ Aggiungi immagini o PDF<input type="file" id="aF" accept="application/pdf,image/*" multiple style="display:none"></label><p class="sm mut" id="aM" style="min-height:1.2em;margin:4px 0 0">${msg||''}</p>`;
+   $('#aF').onchange=async e=>{const fl=[...(e.target.files||[])];for(const f of fl){try{const pages=await fileToPages(f,t=>{const m=$('#aM');if(m)m.textContent=t});const aid=uid();for(let i=0;i<pages.length;i++){const m=$('#aM');if(m)m.textContent='Salvo '+f.name+' · pagina '+(i+1)+' di '+pages.length+'…';await db.doc('sq_info/docp_'+aid+'_'+i).set({img:pages[i]})}alleg.push({id:aid,nome:f.name.replace(/\.[^.]+$/,'').slice(0,60),pagine:pages.length})}catch(er){drawA('Non riuscito: '+(er.message||er));return}}drawA('Allegati pronti: premi Salva per confermare.')};
+   ab.querySelectorAll('[data-attx]').forEach(b=>b.onclick=()=>{const a=alleg.splice(+b.dataset.attx,1)[0];if(a)for(let i=0;i<a.pagine;i++)db.doc('sq_info/docp_'+a.id+'_'+i).delete().catch(()=>{});drawA('Allegato tolto: premi Salva per confermare.')});
+   ab.querySelectorAll('[data-attv]').forEach(b=>b.onclick=()=>showAtt(alleg[+b.dataset.attv]))};drawA()}
+async function showAtt(a){if(!a)return;const v=document.createElement('div');v.id='attV';v.style.cssText='position:fixed;inset:0;z-index:80;background:rgba(5,12,24,.92);overflow:auto;padding:12px;-webkit-overflow-scrolling:touch';
+ v.innerHTML=`<div style="max-width:900px;margin:0 auto"><div class="row" style="position:sticky;top:0;gap:8px;margin-bottom:8px"><b class="sp" style="color:#fff;font-size:18px">📎 ${esc(a.nome)}</b><button id="attX">Chiudi</button></div><div id="attP"><p style="color:#fff">Carico…</p></div></div>`;document.body.appendChild(v);v.querySelector('#attX').onclick=()=>v.remove();
+ let h='';for(let i=0;i<a.pagine;i++){try{const d=await db.doc('sq_info/docp_'+a.id+'_'+i).get();if(d.exists)h+=`<img src="${esc(d.data().img)}" alt="" style="width:100%;display:block;margin:0 0 10px;border-radius:8px;background:#fff">`}catch(e){}}const P=v.querySelector('#attP');if(P)P.innerHTML=h||'<p style="color:#fff">Allegato non trovato.</p>'}
 function editPl(x){x=x||{};form(x.id?'Modifica giocatore':'Nuovo giocatore',[{k:'nome',l:'Nome in squadra',req:1},{k:'completo',l:'Cognome e nome'},{k:'scout',l:'Nome nello scout (se vuoto resta quello attuale)'},{k:'numero',l:'Numero',t:'number'},{k:'ruolo',l:'Ruolo',t:'select',o:Object.entries(RUOLI)},{k:'nascita',l:'Data di nascita',t:'date'},{k:'focus',l:'Focus (lo vede solo lui nell’app squadra)',t:'area'}],{ruolo:'S',...x},o=>save('rosa',x.id,{...strip(x),...o}).then(r=>r!==null),x.id?()=>del('rosa',x.id):null)}
 
 function editSes(x,microId){soft=false;pn.dataset.key='';
@@ -1238,10 +1247,10 @@ async function autoRun(key,title,fase,desc,saveFn,reopen){const box=$('#autoBox'
 function renderDet(o){
   pn.innerHTML=`<h2>${esc(o.title)}</h2><div class="row" style="gap:6px;margin:8px 0">${o.chips}</div>
   ${fotoHtml(o.foto)}${hasDraw(o.draw)?`<div class="court">${courtSvg(o.draw.items)}</div>`:'<div id="autoBox"></div>'}
-  <p class="desc">${o.desc?esc(o.desc):'<span class="mut">Spiegazione da completare.</span>'}</p>
+  <p class="desc">${o.desc?esc(o.desc):'<span class="mut">Spiegazione da completare.</span>'}</p>${(o.allegati||[]).length?`<div class="row" style="gap:6px;margin:6px 0">${o.allegati.map((a,i)=>`<button data-atto="${i}">📎 ${esc(a.nome)}</button>`).join('')}</div>`:''}
   ${o.note?`<div class="warn ok"><b>Per questa seduta:</b> ${esc(o.note)}</div>`:''}${o.src?`<p class="note">${esc(o.src)}</p>`:''}
   <div class="row" style="margin-top:16px">${o.btns||''}<span class="sp"></span><button id="fNo">Chiudi</button></div>`;
-  ov.classList.add('on');soft=true;pn.dataset.key=o.key||'';$('#fNo').onclick=close}
+  ov.classList.add('on');soft=true;pn.dataset.key=o.key||'';$('#fNo').onclick=close;pn.querySelectorAll('[data-atto]').forEach(b=>b.onclick=()=>showAtt((o.allegati||[])[+b.dataset.atto]))}
 async function patchRow(sid,i,patch){const s=S.sed.find(x=>x.id===sid);if(!s)return false;const righe=normRows(s.righe).map((r,j)=>j===i?{...r,...patch}:r);return (await save('sedute',sid,{...strip(s),righe}))!==null}
 function detCell(sid,i,sd){
   const s=S.sed.find(x=>x.id===sid),r=s?normRows(s.righe)[i]:null;if(!r)return close();
@@ -1249,7 +1258,7 @@ function detCell(sid,i,sd){
   const chips=[r.fase?`<span class="chip">${esc(r.fase)}</span>`:'',plNames(r.gioc).length?`<span class="chip">Solo: ${esc(plNames(r.gioc).join(', '))}</span>`:'',r.min?`<span class="chip">${esc(r.min)}'</span>`:'',`<span class="chip">${sd==='prep'?esc(P):'Tecnico'}</span>`,es?.grado?gChip(es.grado):'',es?.salti?`<span class="chip">Salti ${esc(es.salti)}</span>`:''].join('');
   const desc=es?es.descrizione:r[sd],fase=es?es.fase:r.fase,key=es?'e|'+es.id:`c|${sid}|${i}|${sd}`;
   const saveD=async d=>es?(await save('esercizi',es.id,{...strip(esById(es.id)||es),disegno:d}))!==null:await patchRow(sid,i,{[sd+'D']:d});
-  renderDet({key,title,chips,draw,desc,foto:es?.foto,note:es?r[sd]:'',src:es?'Esercizio della libreria: spiegazione e disegno valgono in tutte le sedute in cui è usato.':'',
+  renderDet({key,title,chips,draw,desc,foto:es?.foto,allegati:es?.allegati,note:es?r[sd]:'',src:es?'Esercizio della libreria: spiegazione e disegno valgono in tutte le sedute in cui è usato.':'',
     btns:canWrite?`<button class="pri" id="dDr">${hasDraw(draw)?'Modifica disegno':'Disegna'}</button>${es?`<button id="dFo">${okFoto(es.foto)?'Cambia immagine':'Aggiungi immagine'}</button><button id="dEd">Modifica spiegazione</button>`:'<button id="dLb">Salva in libreria</button>'}`:''});
   if(!canWrite)return;
   const back=()=>detCell(sid,i,sd);
@@ -1262,7 +1271,7 @@ function detEs(id){
   const es=esById(id);if(!es)return close();const P=S.cfg.prep||'Preparatore';
   const chips=[`<span class="chip">${esc(es.fase||'Altro')}</span>`,es.min?`<span class="chip">${esc(es.min)}'</span>`:'',`<span class="chip">${es.colonna==='prep'?esc(P):'Tecnico'}</span>`,es.grado?gChip(es.grado):'',es.salti?`<span class="chip">Salti ${esc(es.salti)}</span>`:''].join('');
   const key='e|'+id,saveD=async d=>(await save('esercizi',id,{...strip(esById(id)||es),disegno:d}))!==null;
-  renderDet({key,title:es.nome,chips,draw:es.disegno,desc:es.descrizione,foto:es.foto,btns:canWrite?`<button class="pri" id="dDr">${hasDraw(es.disegno)?'Modifica disegno':'Disegna'}</button><button id="dFo">${okFoto(es.foto)?'Cambia immagine':'Aggiungi immagine'}</button><button id="dEd">Modifica spiegazione</button>`:''});
+  renderDet({key,title:es.nome,chips,draw:es.disegno,desc:es.descrizione,foto:es.foto,allegati:es.allegati,btns:canWrite?`<button class="pri" id="dDr">${hasDraw(es.disegno)?'Modifica disegno':'Disegna'}</button><button id="dFo">${okFoto(es.foto)?'Cambia immagine':'Aggiungi immagine'}</button><button id="dEd">Modifica spiegazione</button>`:''});
   if(!canWrite)return;
   if(!hasDraw(es.disegno)&&autoOk(es.fase,es.descrizione)&&!tried.has(key)){tried.add(key);autoRun(key,es.nome,es.fase,es.descrizione,saveD,()=>detEs(id))}
   $('#dDr').onclick=()=>drawEditor(es.disegno,es.nome,saveD,()=>detEs(id),SAMPLE&&es.descrizione?()=>genDraw(es.nome,es.fase,es.descrizione):null);
